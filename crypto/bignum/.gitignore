@@ -13,4 +13,9 @@ test/wycheproof/*
 !test/wycheproof/*.goose
 *.c
 !tools/dudect/harness.c
+!src/cpu.c
 __pycache__/
+# cargo's build output (a directory, or a link to one)
+tools/rustbench/target
+tools/rustbigbench/target
+tools/rustfast/target

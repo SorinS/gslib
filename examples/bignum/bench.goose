@@ -1,5 +1,6 @@
-// Timings: schoolbook against Karatsuba multiplication by operand size
-// (to place KARATSUBA_MIN), and a few whole computations.
+// Timings: schoolbook against Karatsuba multiplication and squaring on
+// 64-bit words by operand size (to place KARA_WORDS and KARA_SQR_WORDS),
+// and a few whole computations.
 //
 //   goose build examples/bignum/bench.goose && examples/bignum/bench
 import std;
@@ -7,30 +8,36 @@ import os;
 import gslib from "../..";
 import gslib.crypto.bignum;
 
-fn random_limbs(r: rng&, n: i64) -> u32[>..] {
-    var out: u32[>..] = [];
-    for i in n { out.push((r.rand_u64() | 1) as! u32); }
+fn random_words(r: rng&, n: i64) -> u64[>..] {
+    var out: u64[>..] = [];
+    for i in n { out.push(r.rand_u64() | 1); }
     return out;
 }
 
 fn main() {
     var r = rng { 1 };
-    print("limbs  schoolbook us  karatsuba us");
-    let sizes: i64[10] = [16, 24, 32, 40, 48, 64, 96, 128, 256, 1024];
+    print("words  mul: schoolbook us  karatsuba us  sqr: schoolbook us  karatsuba us");
+    let sizes: i64[10] = [16, 24, 32, 40, 48, 64, 80, 96, 128, 512];
     for n in sizes {
-        let a = random_limbs(r, n);
-        let b = random_limbs(r, n);
-        var out: u32[>..] = [];
+        let a = random_words(r, n);
+        let b = random_words(r, n);
+        var out: u64[>..] = [];
         out.resize(2 * n, 0);
-        var scratch: u32[>..<] = [];
+        var scratch: u64[>..<] = [];
         let reps = ::max(1, 2000000 / (n * n));
         var t0 = clock();
-        for i in reps { bignum::mul_school(out, a, b); }
+        for i in reps { bignum::w_mul_school(out, a, b); }
         let ts = (clock() - t0) / reps * 1000000.0;
         t0 = clock();
-        for i in reps { bignum::mul_kara(out, a, b, scratch); }
+        for i in reps { bignum::w_mul_kara(out, a, b, scratch); }
         let tk = (clock() - t0) / reps * 1000000.0;
-        print(n, "  ", ts, "  ", tk);
+        t0 = clock();
+        for i in reps { bignum::w_sqr_school(out, a); }
+        let ss = (clock() - t0) / reps * 1000000.0;
+        t0 = clock();
+        for i in reps { bignum::w_sqr_kara(out, a, scratch); }
+        let sk = (clock() - t0) / reps * 1000000.0;
+        print(n, "  ", ts, "  ", tk, "  ", ss, "  ", sk);
     }
     var t0 = clock();
     var f = bignum::one();

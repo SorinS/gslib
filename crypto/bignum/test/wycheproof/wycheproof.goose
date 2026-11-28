@@ -345,7 +345,14 @@ fn run(w: const u8[:][:]) -> bool {
 
 fn main() {
     let a = args();
-    if a.len != 2 { print("usage: wycheproof <converted file>"); exit(2); }
+    if a.len != 2 && !(a.len == 3 && a[2] == "soft") { print("usage: wycheproof <converted file> [soft]"); exit(2); }
+    // "soft": the software paths, not the CPU's AES, GHASH and SHA instructions.
+    if a.len == 3 {
+        bignum::aes_soft_only = true;
+        bignum::sha1_soft_only = true;
+        bignum::sha256_soft_only = true;
+        bignum::sha512_soft_only = true;
+    }
     var text: u8[>..] = [];
     if !read_file(a[1], text) { print("cannot read ", a[1]); exit(2); }
     for line in split(text, '\n') {

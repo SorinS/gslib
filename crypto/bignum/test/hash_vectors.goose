@@ -75,7 +75,7 @@ fn prefix_ct() {
           && !bignum::hmac_prefix_ct_fits(lim, lim));
 }
 
-fn main() {
+fn vectors() {
     for line in split(embed_file("vectors/hash.txt"), '\n') {
         let w = words(line);
         if w.len == 0 { continue; }
@@ -156,6 +156,17 @@ fn main() {
     check("hmac_sha256", bignum::hmac_sha256("key", "The quick brown fox jumps over the lazy dog")
           == unhex("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"));
     prefix_ct();
+}
+
+// Every vector on both paths: the CPU's SHA instructions where it has them,
+// then the portable code.
+fn main() {
+    for soft in [false, true] {
+        bignum::sha1_soft_only = soft;
+        bignum::sha256_soft_only = soft;
+        bignum::sha512_soft_only = soft;
+        vectors();
+    }
     print("hash vectors: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);
 }

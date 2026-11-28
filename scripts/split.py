@@ -153,8 +153,20 @@ SPLITS = {
     ),
     "bignum": dict(
         repo="bigmongoose",
+        sidecar=(
+            "// bignum's sidecar: src/cpu.h, the CPU's crypto and 64-bit limb\n"
+            "// instructions behind the cpu module, until goose's std has them.\n"
+            "// It is a header of static functions in each program's own C, so\n"
+            "// that they inline into the loops that call them; src/cpu.c is the\n"
+            "// same once more, for the library goose builds for the JIT.\n"
+            "c_headers = [\"src/cpu.h\"];\n"
+            "c_sources = [\"src/cpu.c\"];\n"
+            "\n"
+            "// Programs, not the package's modules.\n"
+            "exclude = [\"examples\", \"test\", \"scripts\", \"tools\"];\n"),
         fixups=[
             ("README.md", "gslib's `examples/factorial.goose`", "`examples/factorial.goose`"),
+            ("README.md", "gslib's `examples/bigint_speed.goose`", "`examples/bigint_speed.goose`"),
             ("scripts/ct_audit.py", 'os.path.join(ROOT, "..", "bignum.goose")', 'os.path.join(ROOT, "bignum.goose")'),
         ],
     ),

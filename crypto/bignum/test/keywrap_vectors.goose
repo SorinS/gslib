@@ -77,7 +77,7 @@ fn tamper(name: const u8[:], kek: const u8[:], w: const u8[:], padded: bool) {
     check(str(name, " tampered"), all);
 }
 
-fn main() {
+fn vectors() {
     rfc3394("RFC 3394 4.1", K128, D128, "1FA68B0A8112B447 AEF34BD8FB5A7B82 9D3E862371D2CFE5");
     rfc3394("RFC 3394 4.2", K192, D128, "96778B25AE6CA435 F92B5B97C050AED2 468AB8A17AD84E5D");
     rfc3394("RFC 3394 4.3", K256, D128, "64E8C3F9CE0F5BA2 63E9777905818A2A 93C8191E7D6E8AE7");
@@ -127,6 +127,15 @@ fn main() {
     let x, okx = bignum::aes_key_unwrap_pad(k, w);
     check("KW output refused by KWP", okw && !okx);
 
+}
+
+// Every vector on both paths: the CPU's AES instructions where it has them,
+// then the bitsliced code.
+fn main() {
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        vectors();
+    }
     print("keywrap: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);
 }

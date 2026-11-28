@@ -4,7 +4,10 @@
 // natively and sets each line against openssl's figure for the same
 // operation. A name given as an argument runs only the lines it prefixes.
 //
-//   goose build -o speed examples/bignum/speed.goose && ./speed [prefix]
+//   goose build -o speed examples/bignum/speed.goose && ./speed [--soft] [prefix]
+//
+// --soft takes the software AES, GHASH and SHA-1/256/512 even where the
+// CPU has instructions for them.
 import std;
 import os;
 import gslib from "../..";
@@ -125,8 +128,13 @@ fn curves() {
     if wanted("ed25519") {
         let pk = bignum::ed25519_public(sk);
         let sig = bignum::ed25519_sign(sk, msg);
-        var t = timer(); while more(t) { let s = bignum::ed25519_sign(sk, msg); } ops("ed25519-sign", t);
+        // A key made once, as Rust's SigningKey keeps its public key.
+        let key = bignum::ed25519_key(sk);
+        var t = timer(); while more(t) { let s = bignum::ed25519_sign_key(key, msg); } ops("ed25519-sign", t);
+        t = timer(); while more(t) { let s = bignum::ed25519_sign(sk, msg); } ops("ed25519-sign-seed", t);
         t = timer(); while more(t) { assert(bignum::ed25519_verify(pk, msg, sig)); } ops("ed25519-verify", t);
+        let vk = bignum::ed25519_public_key(pk);       // decoded once, as Rust's VerifyingKey
+        t = timer(); while more(t) { assert(bignum::ed25519_verify_key(vk, msg, sig)); } ops("ed25519-verify-key", t);
     }
     let names: const u8[:][4] = ["p224", "p256", "p384", "p521"];
     for i in 4 {
@@ -208,7 +216,16 @@ fn kdfs() {
 
 fn main() {
     let a = args();
-    if a.len > 1 { only.append(a[1]); }
+    var i = 1;
+    // --soft: the software AES, GHASH and SHA, whatever the CPU has.
+    if a.len > i && a[i] == "--soft" {
+        bignum::aes_soft_only = true;
+        bignum::sha1_soft_only = true;
+        bignum::sha256_soft_only = true;
+        bignum::sha512_soft_only = true;
+        i++;
+    }
+    if a.len > i { only.append(a[i]); }
     var buf = bytes_of(BUF, 0);
     hashes(buf);
     ciphers(buf);

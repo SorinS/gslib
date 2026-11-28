@@ -54,7 +54,7 @@ fn mode_case<K>(line: const u8[:], k: const K&, mode: const u8[:], iv: const u8[
     check(line, x == pt);
 }
 
-fn main() {
+fn vectors() {
     for line in split(embed_file("vectors/legacy.txt"), '\n') {
         let w = words(line);
         if w.len == 0 { continue; }
@@ -157,6 +157,15 @@ fn main() {
     check("pad 16", okf && f.len == 0);
     let e, oke = bignum::pkcs7_unpad("", 16);
     check("empty", !oke);
+}
+
+// Every vector on both paths: the CPU's AES instructions where it has them,
+// then the bitsliced code.
+fn main() {
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        vectors();
+    }
     print("modes vectors: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);
 }

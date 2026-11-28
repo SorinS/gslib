@@ -7,6 +7,8 @@
 namespace bignum;
 
 import std;
+import crypto.bignum.sha256;
+import crypto.bignum.cpu;
 
 struct Sha512 { h: u64[8], buf: u8[128], used: i64, total: u64, outlen: i64 }
 
@@ -72,31 +74,164 @@ fn sha512_256_init() -> Sha512 {
     Sha512 { h: SHA512_256_IV, buf: [0; 128], used: 0, total: 0, outlen: 32 }
 }
 
-fn sha512_block(s: Sha512&, p: const u8[:]) {
-    var w: u64[80] = [0; 80];
-    for i in 16 {
-        var x: u64 = 0;
-        for k in 8 { x = (x << 8) | p[8 * i + k]; }
-        w[i] = x;
-    }
-    for i in 16..80 {
-        let s0 = rotr64(w[i - 15], 1) ^ rotr64(w[i - 15], 8) ^ (w[i - 15] >> 7);
-        let s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^ (w[i - 2] >> 6);
-        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-    }
-    var a = s.h[0]; var b = s.h[1]; var c = s.h[2]; var d = s.h[3];
-    var e = s.h[4]; var f = s.h[5]; var g = s.h[6]; var h = s.h[7];
-    for i in 80 {
-        let t1 = h + (rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41)) + ((e & f) ^ (~e & g))
-               + SHA512_K[i] + w[i];
-        let t2 = (rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39)) + ((a & b) ^ (a & c) ^ (b & c));
-        h = g; g = f; f = e; e = d + t1;
-        d = c; c = b; b = a; a = t1 + t2;
-    }
-    s.h[0] += a; s.h[1] += b; s.h[2] += c; s.h[3] += d;
-    s.h[4] += e; s.h[5] += f; s.h[6] += g; s.h[7] += h;
+// The 8 bytes of p from i as a big-endian word, and back (a load or store
+// and a byte reversal).
+inline fn sha_ld64be(p: const u8[:], i: i64) -> u64 {
+    let c = p[i..i + 8];
+    (c[0] as u64) << 56 | (c[1] as u64) << 48 | (c[2] as u64) << 40 | (c[3] as u64) << 32 |
+        (c[4] as u64) << 24 | (c[5] as u64) << 16 | (c[6] as u64) << 8 | c[7]
 }
 
+inline fn sha_st64be(p: u8[:], i: i64, x: u64) {
+    let c = p[i..i + 8];
+    c[0] = (x >> 56) as! u8; c[1] = (x >> 48) as! u8; c[2] = (x >> 40) as! u8; c[3] = (x >> 32) as! u8;
+    c[4] = (x >> 24) as! u8; c[5] = (x >> 16) as! u8; c[6] = (x >> 8) as! u8; c[7] = x as! u8;
+}
+
+// SHA-512's Sigma rotation counts as constants, and in memory (see
+// sha_rot_counts in sha256.goose).
+inline fn sha512_rot() -> ShaRot { ShaRot { e1: 14, e2: 18, e3: 41, a1: 28, a2: 34, a3: 39 } }
+var SHA512_ROT_MEM: ShaRot = ShaRot { e1: 14, e2: 18, e3: 41, a1: 28, a2: 34, a3: 39 };
+
+// One round, as sha256_round on 64-bit words.
+inline fn sha512_round(a: u64, b: u64, c: u64, d: u64&, e: u64, f: u64, g: u64, h: u64&, kw: u64,
+                       xab: u64&, xbc: u64, r: ShaRot) {
+    let t = h + kw + (g ^ (e & (f ^ g)));
+    let s1 = rotr(e, r.e1) ^ rotr(e, r.e2) ^ rotr(e, r.e3);
+    xab = a ^ b;
+    d = (d + t) + s1;
+    h = (t + s1) + ((rotr(a, r.a1) ^ rotr(a, r.a2) ^ rotr(a, r.a3)) + (b ^ (xab & xbc)));
+}
+
+inline fn sha512_8(a: u64&, b: u64&, c: u64&, d: u64&, e: u64&, f: u64&, g: u64&, h: u64&, x0: u64&, x1: u64&,
+                   r: ShaRot, k0: u64, k1: u64, k2: u64, k3: u64, k4: u64, k5: u64, k6: u64, k7: u64) {
+    sha512_round(a, b, c, d, e, f, g, h, k0, x0, x1, r);
+    sha512_round(h, a, b, c, d, e, f, g, k1, x1, x0, r);
+    sha512_round(g, h, a, b, c, d, e, f, k2, x0, x1, r);
+    sha512_round(f, g, h, a, b, c, d, e, k3, x1, x0, r);
+    sha512_round(e, f, g, h, a, b, c, d, k4, x0, x1, r);
+    sha512_round(d, e, f, g, h, a, b, c, k5, x1, x0, r);
+    sha512_round(c, d, e, f, g, h, a, b, k6, x0, x1, r);
+    sha512_round(b, c, d, e, f, g, h, a, k7, x1, x0, r);
+}
+
+inline fn sha512_s0(x: u64) -> u64 { rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7) }
+inline fn sha512_s1(x: u64) -> u64 { rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6) }
+
+inline fn sha512_sched(w0: u64&, w1: u64, w9: u64, w14: u64) {
+    w0 += sha512_s0(w1) + w9 + sha512_s1(w14);
+}
+
+inline fn sha512_16(a: u64&, b: u64&, c: u64&, d: u64&, e: u64&, f: u64&, g: u64&, h: u64&, x0: u64&, x1: u64&,
+                    r: ShaRot, w0: u64, w1: u64, w2: u64, w3: u64, w4: u64, w5: u64, w6: u64, w7: u64,
+                    w8: u64, w9: u64, w10: u64, w11: u64, w12: u64, w13: u64, w14: u64, w15: u64,
+                    k: const u64[:]) {
+    assert(k.len == 16);
+    sha512_8(a, b, c, d, e, f, g, h, x0, x1, r, k[0] + w0, k[1] + w1, k[2] + w2, k[3] + w3,
+             k[4] + w4, k[5] + w5, k[6] + w6, k[7] + w7);
+    sha512_8(a, b, c, d, e, f, g, h, x0, x1, r, k[8] + w8, k[9] + w9, k[10] + w10, k[11] + w11,
+             k[12] + w12, k[13] + w13, k[14] + w14, k[15] + w15);
+}
+
+// Blocks one at a time, as sha256_blocks1.
+inline fn sha512_blocks1(st: u64[8]&, data: const u8[:], r: ShaRot) {
+    var h0 = st[0]; var h1 = st[1]; var h2 = st[2]; var h3 = st[3];
+    var h4 = st[4]; var h5 = st[5]; var h6 = st[6]; var h7 = st[7];
+    var at = 0;
+    while at < data.len {
+        let p = data[at..at + 128];
+        var w0 = sha_ld64be(p, 0); var w1 = sha_ld64be(p, 8); var w2 = sha_ld64be(p, 16); var w3 = sha_ld64be(p, 24);
+        var w4 = sha_ld64be(p, 32); var w5 = sha_ld64be(p, 40); var w6 = sha_ld64be(p, 48); var w7 = sha_ld64be(p, 56);
+        var w8 = sha_ld64be(p, 64); var w9 = sha_ld64be(p, 72); var w10 = sha_ld64be(p, 80); var w11 = sha_ld64be(p, 88);
+        var w12 = sha_ld64be(p, 96); var w13 = sha_ld64be(p, 104); var w14 = sha_ld64be(p, 112); var w15 = sha_ld64be(p, 120);
+        var a = h0; var b = h1; var c = h2; var d = h3; var e = h4; var f = h5; var g = h6; var h = h7;
+        var x0: u64 = 0;
+        var x1 = b ^ c;
+        sha512_16(a, b, c, d, e, f, g, h, x0, x1, r, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15,
+                  SHA512_K[0..16]);
+        var t = 16;
+        while t < 80 {
+            sha512_sched(w0, w1, w9, w14); sha512_sched(w1, w2, w10, w15);
+            sha512_sched(w2, w3, w11, w0); sha512_sched(w3, w4, w12, w1);
+            sha512_sched(w4, w5, w13, w2); sha512_sched(w5, w6, w14, w3);
+            sha512_sched(w6, w7, w15, w4); sha512_sched(w7, w8, w0, w5);
+            sha512_sched(w8, w9, w1, w6); sha512_sched(w9, w10, w2, w7);
+            sha512_sched(w10, w11, w3, w8); sha512_sched(w11, w12, w4, w9);
+            sha512_sched(w12, w13, w5, w10); sha512_sched(w13, w14, w6, w11);
+            sha512_sched(w14, w15, w7, w12); sha512_sched(w15, w0, w8, w13);
+            sha512_16(a, b, c, d, e, f, g, h, x0, x1, r, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15,
+                      SHA512_K[t..t + 16]);
+            t += 16;
+        }
+        h0 += a; h1 += b; h2 += c; h3 += d; h4 += e; h5 += f; h6 += g; h7 += h;
+        at += 128;
+    }
+    st[0] = h0; st[1] = h1; st[2] = h2; st[3] = h3; st[4] = h4; st[5] = h5; st[6] = h6; st[7] = h7;
+}
+
+// Four blocks at a time, as sha256_blocks4: the schedules first, as four
+// lanes, then the rounds with the state alone in registers.
+fn sha512_blocks4(st: u64[8]&, data: const u8[:]) {
+    assert(data.len % 512 == 0);
+    var wk: u64[320] = [0; 320];
+    var h0 = st[0]; var h1 = st[1]; var h2 = st[2]; var h3 = st[3];
+    var h4 = st[4]; var h5 = st[5]; var h6 = st[6]; var h7 = st[7];
+    var at = 0;
+    while at < data.len {
+        let p = data[at..at + 512];
+        for t in 16 {
+            for l in 4 { wk[4 * t + l] = sha_ld64be(p, 128 * l + 8 * t); }
+        }
+        for t in 16..80 {
+            for l in 4 {
+                wk[4 * t + l] = sha512_s1(wk[4 * t + l - 8]) + wk[4 * t + l - 28] + sha512_s0(wk[4 * t + l - 60]) + wk[4 * t + l - 64];
+            }
+        }
+        for t in 80 {
+            for l in 4 { wk[4 * t + l] += SHA512_K[t]; }
+        }
+        for l in 4 {
+            var a = h0; var b = h1; var c = h2; var d = h3; var e = h4; var f = h5; var g = h6; var h = h7;
+            var x0: u64 = 0;
+            var x1 = b ^ c;
+            var t = 0;
+            while t < 80 {
+                let k = wk[4 * t..4 * t + 64];
+                assert(k.len == 64 && l < 4);
+                sha512_8(a, b, c, d, e, f, g, h, x0, x1, sha512_rot(), k[l], k[4 + l], k[8 + l], k[12 + l],
+                         k[16 + l], k[20 + l], k[24 + l], k[28 + l]);
+                sha512_8(a, b, c, d, e, f, g, h, x0, x1, sha512_rot(), k[32 + l], k[36 + l], k[40 + l], k[44 + l],
+                         k[48 + l], k[52 + l], k[56 + l], k[60 + l]);
+                t += 16;
+            }
+            h0 += a; h1 += b; h2 += c; h3 += d; h4 += e; h5 += f; h6 += g; h7 += h;
+        }
+        at += 512;
+    }
+    st[0] = h0; st[1] = h1; st[2] = h2; st[3] = h3; st[4] = h4; st[5] = h5; st[6] = h6; st[7] = h7;
+}
+
+// The compression function over every 128-byte block of data (a whole
+// number of them), in software; the one place SHA-512's blocks are
+// compressed (for SHA-384 and SHA-512/t as well), so that a version on the
+// CPU's SHA-512 instructions can take its place.
+fn sha512_blocks(st: u64[8]&, data: const u8[:]) {
+    assert(data.len % 128 == 0);
+    if sha512_blocks_hw(st, data) { return; }
+    if sha_rot_counts() {
+        sha512_blocks1(st, data, SHA512_ROT_MEM);
+        return;
+    }
+    let n4 = data.len / 512 * 512;
+    if n4 > 0 { sha512_blocks4(st, data[..n4]); }
+    if n4 < data.len { sha512_blocks1(st, data[n4..], sha512_rot()); }
+}
+
+// One block (the first 128 bytes of p).
+fn sha512_block(s: Sha512&, p: const u8[:]) { sha512_blocks(s.h, p[..128]); }
+
+// Bytes into the block buffer until it is full, then every whole block of
+// the input straight from the input, then the rest into the buffer.
 fn sha512_update(s: Sha512&, data: const u8[:]) {
     s.total += data.len as u64;
     var i = 0;
@@ -107,29 +242,37 @@ fn sha512_update(s: Sha512&, data: const u8[:]) {
         i = n;
         if s.used < 128 { return; }
         let blk = s.buf;
-        sha512_block(s, blk);
+        sha512_blocks(s.h, blk);
         s.used = 0;
     }
-    while data.len - i >= 128 {
-        sha512_block(s, data[i..i + 128]);
-        i += 128;
+    let whole = (data.len - i) / 128 * 128;
+    if whole > 0 {
+        sha512_blocks(s.h, data[i..i + whole]);
+        i += whole;
     }
     for k in data.len - i { s.buf[k] = data[i + k]; }
     s.used = data.len - i;
 }
 
+// The buffered bytes, the 0x80, zeros and the 128-bit length (messages stay
+// below 2^61 bytes, so its top 64 bits are zero), in one or two blocks.
+fn sha512_pad(s: Sha512&) {
+    var tail: u8[256] = [0; 256];
+    for k in s.used { tail[k] = s.buf[k]; }
+    tail[s.used] = 0x80;
+    let n = if s.used < 112 { 128 } else { 256 };
+    sha_st64be(tail, n - 8, s.total * 8);
+    sha512_blocks(s.h, tail[..n]);
+    s.used = 0;
+}
+
 // The digest: 64 bytes, or 48 for a context from sha384_init.
 fn sha512_final(s: Sha512&) -> u8[>..] {
-    let bits = s.total * 8;
-    var tail: u8[144] = [0; 144];
-    tail[0] = 0x80;
-    // The length takes 16 bytes; messages stay below 2^61 bytes, so the top
-    // 8 are zero.
-    let padlen = if s.used < 112 { 112 - s.used } else { 240 - s.used };
-    for k in 8 { tail[padlen + 8 + k] = (bits >> (56 - 8 * k)) as! u8; }
-    sha512_update(s, tail[..padlen + 16]);
+    sha512_pad(s);
+    var full: u8[64] = [0; 64];
+    for i in 8 { sha_st64be(full, 8 * i, s.h[i]); }
     var out: u8[>..] = [];
-    for i in s.outlen { out.push((s.h[i / 8] >> (56 - 8 * (i % 8))) as! u8); }
+    out.append(full[..s.outlen]);
     return out;
 }
 
@@ -143,4 +286,18 @@ fn sha384(data: const u8[:]) -> u8[>..] {
     var s = sha384_init();
     sha512_update(s, data);
     return sha512_final(s);
+}
+
+// The CPU's SHA-512 instructions (cpu::sha512_blocks), where it has them:
+// sha512_blocks hands them its blocks first. Set sha512_soft_only to take the
+// software compression whatever the CPU has (tests).
+var sha512_soft_only = false;
+
+// The blocks of p into st on the CPU's instructions (cpu::sha512_blocks,
+// named with :: so that bignum's own does not take the call), when it has
+// them; false, and nothing done, when it has not.
+fn sha512_blocks_hw(st: u64[8]&, p: const u8[:]) -> bool {
+    if !cpu::hardware_sha512() || sha512_soft_only { return false; }
+    cpu::sha512_blocks(st, p);
+    return true;
 }

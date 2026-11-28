@@ -43,7 +43,7 @@ fn sbox32(xs: const u8[:], inverse: bool) -> u8[32] {
     return out;
 }
 
-fn main() {
+fn vectors() {
     for line in split(embed_file("vectors/aes.txt"), '\n') {
         let w = words(line);
         if w.len == 0 { continue; }
@@ -87,6 +87,15 @@ fn main() {
             }
             check(line, parts == want);
         }
+    }
+}
+
+// Every vector on both paths: the CPU's AES instructions where it has them,
+// then the bitsliced code.
+fn main() {
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        vectors();
     }
     print("aes vectors: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);

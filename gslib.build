@@ -5,8 +5,11 @@
 // sys's operating system calls (sys/src: files, processes and terminals,
 // which mime and tpm2 use too), built only into programs that call them.
 // sspi has no C: secur32 and crypt32 are bound by its extern blocks.
+// crypto/bignum/src/cpu.c is bignum's src/cpu.h once more, for the JIT's library
+// (see c_headers below).
 c_sources = ["net/src/net.c", "pkcs11/src/p11.c", "service/src/service.c",
-             "sys/src/posix.c", "sys/src/unix.c", "sys/src/win.c", "sys/src/winreg.c", "sys/src/winmgmt.c", "sys/src/spawn.c", "sys/src/winspawn.c", "sys/src/gssys_stubs.c"];
+             "sys/src/posix.c", "sys/src/unix.c", "sys/src/win.c", "sys/src/winreg.c", "sys/src/winmgmt.c", "sys/src/spawn.c", "sys/src/winspawn.c", "sys/src/gssys_stubs.c",
+             "crypto/bignum/src/cpu.c"];
 // pkcs11/src/p11.c loads PKCS#11 modules: dlopen, in libdl before glibc 2.34.
 c_libs_linux = ["dl"];
 // service/src/service.c: the service control manager and the event log;
@@ -17,6 +20,10 @@ c_libs_windows = ["ws2_32", "advapi32", "netapi32", "wtsapi32"];
 // spelling; before it, a program that calls sspi starts on Windows only).
 dylibs_macos = ["secur32=-", "crypt32=-", "kernel32=-"];
 dylibs_linux = ["secur32=-", "crypt32=-", "kernel32=-"];
+// bignum's cpu module (the CPU's AES, carry-less multiply, SHA and 64-bit
+// limb instructions, until goose's std has them): static functions in the
+// program's own C, so that they inline into the loops that call them.
+c_headers = ["crypto/bignum/src/cpu.h"];
 
 // The examples, the fuzz targets, and programs of each library (tests, tools), not the package's own
 // modules: the JIT's symbol table does not look for externs there.

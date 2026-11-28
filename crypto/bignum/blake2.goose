@@ -51,69 +51,148 @@ let BLAKE2_SIGMA: u8[160] = [
 fn b2_rotr64(x: u64, n: u32) -> u64 { (x >> n) | (x << (64 - n)) }
 fn b2_rotr32(x: u32, n: u32) -> u32 { (x >> n) | (x << (32 - n)) }
 
-fn b2b_g(v: u64[:], a: i64, b: i64, c: i64, d: i64, x: u64, y: u64) {
-    v[a] = v[a] + v[b] + x; v[d] = b2_rotr64(v[d] ^ v[a], 32);
-    v[c] = v[c] + v[d];     v[b] = b2_rotr64(v[b] ^ v[c], 24);
-    v[a] = v[a] + v[b] + y; v[d] = b2_rotr64(v[d] ^ v[a], 16);
-    v[c] = v[c] + v[d];     v[b] = b2_rotr64(v[b] ^ v[c], 63);
+// The little-endian word of p at i (one load).
+inline fn b2_ld64(p: const u8[:], i: i64) -> u64 {
+    let c = p[i..i + 8];
+    c[0] | (c[1] as u64) << 8 | (c[2] as u64) << 16 | (c[3] as u64) << 24 |
+        (c[4] as u64) << 32 | (c[5] as u64) << 40 | (c[6] as u64) << 48 | (c[7] as u64) << 56
 }
 
-fn b2s_g(v: u32[:], a: i64, b: i64, c: i64, d: i64, x: u32, y: u32) {
-    v[a] = v[a] + v[b] + x; v[d] = b2_rotr32(v[d] ^ v[a], 16);
-    v[c] = v[c] + v[d];     v[b] = b2_rotr32(v[b] ^ v[c], 12);
-    v[a] = v[a] + v[b] + y; v[d] = b2_rotr32(v[d] ^ v[a], 8);
-    v[c] = v[c] + v[d];     v[b] = b2_rotr32(v[b] ^ v[c], 7);
+inline fn b2_ld32(p: const u8[:], i: i64) -> u32 {
+    let c = p[i..i + 4];
+    c[0] | (c[1] as u32) << 8 | (c[2] as u32) << 16 | (c[3] as u32) << 24
 }
 
-fn blake2b_compress(s: Blake2b&, p: const u8[:], last: bool) {
-    var m: u64[16] = [0; 16];
-    for i in 16 {
-        var w: u64 = 0;
-        for k in 8 { w = w | (p[8 * i + k] as u64) << (8 * k); }
-        m[i] = w;
-    }
-    var v: u64[16] = [0; 16];
-    for i in 8 { v[i] = s.h[i]; v[8 + i] = BLAKE2B_IV[i]; }
-    v[12] ^= s.t;
-    if last { v[14] = ~v[14]; }
-    for r in 12 {
-        let sg = BLAKE2_SIGMA[16 * (r % 10)..16 * (r % 10) + 16];
-        b2b_g(v, 0, 4, 8, 12, m[sg[0]], m[sg[1]]);
-        b2b_g(v, 1, 5, 9, 13, m[sg[2]], m[sg[3]]);
-        b2b_g(v, 2, 6, 10, 14, m[sg[4]], m[sg[5]]);
-        b2b_g(v, 3, 7, 11, 15, m[sg[6]], m[sg[7]]);
-        b2b_g(v, 0, 5, 10, 15, m[sg[8]], m[sg[9]]);
-        b2b_g(v, 1, 6, 11, 12, m[sg[10]], m[sg[11]]);
-        b2b_g(v, 2, 7, 8, 13, m[sg[12]], m[sg[13]]);
-        b2b_g(v, 3, 4, 9, 14, m[sg[14]], m[sg[15]]);
-    }
-    for i in 8 { s.h[i] ^= v[i] ^ v[8 + i]; }
+// G on four of the sixteen state words, all of them locals of the caller.
+inline fn b2b_g(a: u64&, b: u64&, c: u64&, d: u64&, x: u64, y: u64) {
+    a = a + b + x; d = rotr(d ^ a, 32);
+    c = c + d;     b = rotr(b ^ c, 24);
+    a = a + b + y; d = rotr(d ^ a, 16);
+    c = c + d;     b = rotr(b ^ c, 63);
 }
 
-fn blake2s_compress(s: Blake2s&, p: const u8[:], last: bool) {
-    var m: u32[16] = [0; 16];
-    for i in 16 {
-        let b0: u32 = p[4 * i];
-        m[i] = b0 | (p[4 * i + 1] as u32) << 8 | (p[4 * i + 2] as u32) << 16 | (p[4 * i + 3] as u32) << 24;
-    }
-    var v: u32[16] = [0; 16];
-    for i in 8 { v[i] = s.h[i]; v[8 + i] = BLAKE2S_IV[i]; }
-    v[12] ^= s.t as! u32;
-    v[13] ^= (s.t >> 32) as! u32;
-    if last { v[14] = ~v[14]; }
-    for r in 10 {
-        let sg = BLAKE2_SIGMA[16 * r..16 * r + 16];
-        b2s_g(v, 0, 4, 8, 12, m[sg[0]], m[sg[1]]);
-        b2s_g(v, 1, 5, 9, 13, m[sg[2]], m[sg[3]]);
-        b2s_g(v, 2, 6, 10, 14, m[sg[4]], m[sg[5]]);
-        b2s_g(v, 3, 7, 11, 15, m[sg[6]], m[sg[7]]);
-        b2s_g(v, 0, 5, 10, 15, m[sg[8]], m[sg[9]]);
-        b2s_g(v, 1, 6, 11, 12, m[sg[10]], m[sg[11]]);
-        b2s_g(v, 2, 7, 8, 13, m[sg[12]], m[sg[13]]);
-        b2s_g(v, 3, 4, 9, 14, m[sg[14]], m[sg[15]]);
-    }
-    for i in 8 { s.h[i] ^= v[i] ^ v[8 + i]; }
+inline fn b2s_g(a: u32&, b: u32&, c: u32&, d: u32&, x: u32, y: u32) {
+    a = a + b + x; d = rotr(d ^ a, 16);
+    c = c + d;     b = rotr(b ^ c, 12);
+    a = a + b + y; d = rotr(d ^ a, 8);
+    c = c + d;     b = rotr(b ^ c, 7);
 }
+
+// One round: the columns, then the diagonals, the message words given in
+// the round's sigma order (s0 to s15 are m[sigma[0]] to m[sigma[15]]).
+inline fn b2b_round(v0: u64&, v1: u64&, v2: u64&, v3: u64&, v4: u64&, v5: u64&, v6: u64&, v7: u64&,
+                    v8: u64&, v9: u64&, v10: u64&, v11: u64&, v12: u64&, v13: u64&, v14: u64&, v15: u64&,
+                    s0: u64, s1: u64, s2: u64, s3: u64, s4: u64, s5: u64, s6: u64, s7: u64,
+                    s8: u64, s9: u64, s10: u64, s11: u64, s12: u64, s13: u64, s14: u64, s15: u64) {
+    b2b_g(v0, v4, v8, v12, s0, s1);
+    b2b_g(v1, v5, v9, v13, s2, s3);
+    b2b_g(v2, v6, v10, v14, s4, s5);
+    b2b_g(v3, v7, v11, v15, s6, s7);
+    b2b_g(v0, v5, v10, v15, s8, s9);
+    b2b_g(v1, v6, v11, v12, s10, s11);
+    b2b_g(v2, v7, v8, v13, s12, s13);
+    b2b_g(v3, v4, v9, v14, s14, s15);
+}
+
+inline fn b2s_round(v0: u32&, v1: u32&, v2: u32&, v3: u32&, v4: u32&, v5: u32&, v6: u32&, v7: u32&,
+                    v8: u32&, v9: u32&, v10: u32&, v11: u32&, v12: u32&, v13: u32&, v14: u32&, v15: u32&,
+                    s0: u32, s1: u32, s2: u32, s3: u32, s4: u32, s5: u32, s6: u32, s7: u32,
+                    s8: u32, s9: u32, s10: u32, s11: u32, s12: u32, s13: u32, s14: u32, s15: u32) {
+    b2s_g(v0, v4, v8, v12, s0, s1);
+    b2s_g(v1, v5, v9, v13, s2, s3);
+    b2s_g(v2, v6, v10, v14, s4, s5);
+    b2s_g(v3, v7, v11, v15, s6, s7);
+    b2s_g(v0, v5, v10, v15, s8, s9);
+    b2s_g(v1, v6, v11, v12, s10, s11);
+    b2s_g(v2, v7, v8, v13, s12, s13);
+    b2s_g(v3, v4, v9, v14, s14, s15);
+}
+
+// The compression of the 128-byte block at p[at..] into h, with the byte
+// counter t and the finalization flag: the state and the message words in
+// locals, the twelve rounds written out with each one's message order
+// (BLAKE2_SIGMA's rows) in its arguments, so that no word is read through
+// an index.
+fn blake2b_compress_h(h: u64[8]&, p: const u8[:], at: i64, t: u64, last: bool) {
+    let q = p[at..at + 128];
+    let m0 = b2_ld64(q, 0); let m1 = b2_ld64(q, 8); let m2 = b2_ld64(q, 16); let m3 = b2_ld64(q, 24);
+    let m4 = b2_ld64(q, 32); let m5 = b2_ld64(q, 40); let m6 = b2_ld64(q, 48); let m7 = b2_ld64(q, 56);
+    let m8 = b2_ld64(q, 64); let m9 = b2_ld64(q, 72); let m10 = b2_ld64(q, 80); let m11 = b2_ld64(q, 88);
+    let m12 = b2_ld64(q, 96); let m13 = b2_ld64(q, 104); let m14 = b2_ld64(q, 112); let m15 = b2_ld64(q, 120);
+    var v0 = h[0]; var v1 = h[1]; var v2 = h[2]; var v3 = h[3];
+    var v4 = h[4]; var v5 = h[5]; var v6 = h[6]; var v7 = h[7];
+    var v8: u64 = 0x6a09e667f3bcc908; var v9: u64 = 0xbb67ae8584caa73b;
+    var v10: u64 = 0x3c6ef372fe94f82b; var v11: u64 = 0xa54ff53a5f1d36f1;
+    var v12: u64 = 0x510e527fade682d1 ^ t; var v13: u64 = 0x9b05688c2b3e6c1f;
+    var v14: u64 = if last { ~0x1f83d9abfb41bd6b } else { 0x1f83d9abfb41bd6b }; var v15: u64 = 0x5be0cd19137e2179;
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m14, m10, m4, m8, m9, m15, m13, m6, m1, m12, m0, m2, m11, m7, m5, m3);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m11, m8, m12, m0, m5, m2, m15, m13, m10, m14, m3, m6, m7, m1, m9, m4);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m7, m9, m3, m1, m13, m12, m11, m14, m2, m6, m5, m10, m4, m0, m15, m8);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m9, m0, m5, m7, m2, m4, m10, m15, m14, m1, m11, m12, m6, m8, m3, m13);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m2, m12, m6, m10, m0, m11, m8, m3, m4, m13, m7, m5, m15, m14, m1, m9);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m12, m5, m1, m15, m14, m13, m4, m10, m0, m7, m6, m3, m9, m2, m8, m11);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m13, m11, m7, m14, m12, m1, m3, m9, m5, m0, m15, m4, m8, m6, m2, m10);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m6, m15, m14, m9, m11, m3, m0, m8, m12, m2, m13, m7, m1, m4, m10, m5);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m10, m2, m8, m4, m7, m6, m1, m5, m15, m11, m9, m14, m3, m12, m13, m0);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+    b2b_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m14, m10, m4, m8, m9, m15, m13, m6, m1, m12, m0, m2, m11, m7, m5, m3);
+    h[0] ^= v0 ^ v8; h[1] ^= v1 ^ v9; h[2] ^= v2 ^ v10; h[3] ^= v3 ^ v11;
+    h[4] ^= v4 ^ v12; h[5] ^= v5 ^ v13; h[6] ^= v6 ^ v14; h[7] ^= v7 ^ v15;
+}
+
+// The same for BLAKE2s: a 64-byte block, ten rounds, a 64-bit counter in
+// two words.
+fn blake2s_compress_h(h: u32[8]&, p: const u8[:], at: i64, t: u64, last: bool) {
+    let q = p[at..at + 64];
+    let m0 = b2_ld32(q, 0); let m1 = b2_ld32(q, 4); let m2 = b2_ld32(q, 8); let m3 = b2_ld32(q, 12);
+    let m4 = b2_ld32(q, 16); let m5 = b2_ld32(q, 20); let m6 = b2_ld32(q, 24); let m7 = b2_ld32(q, 28);
+    let m8 = b2_ld32(q, 32); let m9 = b2_ld32(q, 36); let m10 = b2_ld32(q, 40); let m11 = b2_ld32(q, 44);
+    let m12 = b2_ld32(q, 48); let m13 = b2_ld32(q, 52); let m14 = b2_ld32(q, 56); let m15 = b2_ld32(q, 60);
+    var v0 = h[0]; var v1 = h[1]; var v2 = h[2]; var v3 = h[3];
+    var v4 = h[4]; var v5 = h[5]; var v6 = h[6]; var v7 = h[7];
+    var v8: u32 = 0x6a09e667; var v9: u32 = 0xbb67ae85; var v10: u32 = 0x3c6ef372; var v11: u32 = 0xa54ff53a;
+    var v12: u32 = 0x510e527f ^ (t as! u32); var v13: u32 = 0x9b05688c ^ ((t >> 32) as! u32);
+    var v14: u32 = if last { ~0x1f83d9ab } else { 0x1f83d9ab }; var v15: u32 = 0x5be0cd19;
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m14, m10, m4, m8, m9, m15, m13, m6, m1, m12, m0, m2, m11, m7, m5, m3);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m11, m8, m12, m0, m5, m2, m15, m13, m10, m14, m3, m6, m7, m1, m9, m4);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m7, m9, m3, m1, m13, m12, m11, m14, m2, m6, m5, m10, m4, m0, m15, m8);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m9, m0, m5, m7, m2, m4, m10, m15, m14, m1, m11, m12, m6, m8, m3, m13);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m2, m12, m6, m10, m0, m11, m8, m3, m4, m13, m7, m5, m15, m14, m1, m9);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m12, m5, m1, m15, m14, m13, m4, m10, m0, m7, m6, m3, m9, m2, m8, m11);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m13, m11, m7, m14, m12, m1, m3, m9, m5, m0, m15, m4, m8, m6, m2, m10);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m6, m15, m14, m9, m11, m3, m0, m8, m12, m2, m13, m7, m1, m4, m10, m5);
+    b2s_round(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15,
+        m10, m2, m8, m4, m7, m6, m1, m5, m15, m11, m9, m14, m3, m12, m13, m0);
+    h[0] ^= v0 ^ v8; h[1] ^= v1 ^ v9; h[2] ^= v2 ^ v10; h[3] ^= v3 ^ v11;
+    h[4] ^= v4 ^ v12; h[5] ^= v5 ^ v13; h[6] ^= v6 ^ v14; h[7] ^= v7 ^ v15;
+}
+
+fn blake2b_compress(s: Blake2b&, p: const u8[:], last: bool) { blake2b_compress_h(s.h, p, 0, s.t, last); }
+
+fn blake2s_compress(s: Blake2s&, p: const u8[:], last: bool) { blake2s_compress_h(s.h, p, 0, s.t, last); }
 
 // A digest of outlen bytes (1..64), keyed when key is not empty (at most
 // 64 bytes).
@@ -128,20 +207,31 @@ fn blake2b_init(outlen: i64 = 64, key: const u8[:] = "") -> Blake2b {
     return s;
 }
 
+// The last block is compressed in final, with the finalization flag, so a
+// full buffer waits until more input comes. Then: the buffer topped up and
+// compressed, every whole block of the input but the last compressed
+// straight from the input, and the rest (1 to 128 bytes) into the buffer.
 fn blake2b_update(s: Blake2b&, data: const u8[:]) {
+    if data.len == 0 { return; }
     var i = 0;
-    while i < data.len {
-        if s.used == 128 {
-            s.t += 128;
-            let blk = s.buf;
-            blake2b_compress(s, blk, false);
-            s.used = 0;
-        }
-        let n = ::min(128 - s.used, data.len - i);
-        for k in n { s.buf[s.used + k] = data[i + k]; }
+    if s.used > 0 {
+        let n = ::min(128 - s.used, data.len);
+        for k in n { s.buf[s.used + k] = data[k]; }
         s.used += n;
-        i += n;
+        i = n;
+        if i == data.len { return; }
+        s.t += 128;
+        let blk = s.buf;
+        blake2b_compress_h(s.h, blk, 0, s.t, false);
+        s.used = 0;
     }
+    while data.len - i > 128 {
+        s.t += 128;
+        blake2b_compress_h(s.h, data, i, s.t, false);
+        i += 128;
+    }
+    for k in data.len - i { s.buf[k] = data[i + k]; }
+    s.used = data.len - i;
 }
 
 fn blake2b_final(s: Blake2b&) -> u8[>..] {
@@ -185,19 +275,26 @@ fn blake2s_init(outlen: i64 = 32, key: const u8[:] = "") -> Blake2s {
 }
 
 fn blake2s_update(s: Blake2s&, data: const u8[:]) {
+    if data.len == 0 { return; }
     var i = 0;
-    while i < data.len {
-        if s.used == 64 {
-            s.t += 64;
-            let blk = s.buf;
-            blake2s_compress(s, blk, false);
-            s.used = 0;
-        }
-        let n = ::min(64 - s.used, data.len - i);
-        for k in n { s.buf[s.used + k] = data[i + k]; }
+    if s.used > 0 {
+        let n = ::min(64 - s.used, data.len);
+        for k in n { s.buf[s.used + k] = data[k]; }
         s.used += n;
-        i += n;
+        i = n;
+        if i == data.len { return; }
+        s.t += 64;
+        let blk = s.buf;
+        blake2s_compress_h(s.h, blk, 0, s.t, false);
+        s.used = 0;
     }
+    while data.len - i > 64 {
+        s.t += 64;
+        blake2s_compress_h(s.h, data, i, s.t, false);
+        i += 64;
+    }
+    for k in data.len - i { s.buf[k] = data[i + k]; }
+    s.used = data.len - i;
 }
 
 fn blake2s_final(s: Blake2s&) -> u8[>..] {

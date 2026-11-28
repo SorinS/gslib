@@ -1,0 +1,18 @@
+[package]
+name = "rustfast"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# ring and aws-lc-rs (BoringSSL's and AWS-LC's assembly) on the operations
+# of examples/speed.goose that they have, for the "fastest Rust" column of
+# scripts/speed_vs_rust.py. Both use the CPU's crypto instructions.
+[dependencies]
+ring = "0.17"
+aws-lc-rs = "1"
+rsa = { version = "0.9", features = ["sha2"] }
+rand = "0.8"
+
+[profile.release]
+codegen-units = 1
+lto = true

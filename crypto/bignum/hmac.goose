@@ -159,7 +159,7 @@ fn hmac_prefix_ct(bits: i64, key: const u8[:], prefix: const u8[:], data: const 
     let nw = bits / 32;
     let k0 = m_min / 64;
     for j in k0 {
-        if bits == 160 { sha1_block(s1, st[64 * j..64 * j + 64]); } else { sha256_block(s2, st[64 * j..64 * j + 64]); }
+        if bits == 160 { sha1_blocks(s1.h, st[64 * j..64 * j + 64]); } else { sha256_blocks(s2.h, st[64 * j..64 * j + 64]); }
     }
     var h: u32[8] = [0; 8];
     var blk: u8[64] = [0; 64];
@@ -173,10 +173,10 @@ fn hmac_prefix_ct(bits: i64, key: const u8[:], prefix: const u8[:], data: const 
             blk[i] = v as! u8;
         }
         if bits == 160 {
-            sha1_block(s1, blk);
+            sha1_blocks(s1.h, blk);
             for w in 5 { h[w] = ct_select_u32(mask_last, s1.h[w], h[w]); }
         } else {
-            sha256_block(s2, blk);
+            sha256_blocks(s2.h, blk);
             for w in 8 { h[w] = ct_select_u32(mask_last, s2.h[w], h[w]); }
         }
     }

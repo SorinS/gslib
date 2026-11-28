@@ -472,6 +472,29 @@ fn rsa_generate(bits: i64, e: u64 = 65537) -> RsaPrivateKey {
     }
 }
 
+// rinv = 1/r mod n for the blinding factor r, and whether it exists. The
+// inversion is Euclid's, in variable time, of r s for a fresh uniform s:
+// r s is uniform too and independent of r and of the key, so its timing
+// tells nothing of either (BoringSSL's bn_mod_inverse_blinded); then 1/r
+// = s / (r s). An s with no inverse fails as an r without one would.
+fn rsa_blind_inverse(rinv: u32[:], r: const u32[:], n: const u32[:], n0i: u32, r2n: const u32[:]) -> bool {
+    let nl = n.len;
+    var s = zero_limbs(nl);
+    random_below(s, n);
+    var t = zero_limbs(nl + 2);
+    var a = zero_limbs(nl);
+    var rs = zero_limbs(nl);
+    mont_mul(a, r, s, n, n0i, t);                        // r s / R
+    mont_mul(rs, a, r2n, n, n0i, t);                     // r s
+    let inv, ok = modinv(big_of(rs[..]), big_of(n));
+    if !ok { return false; }
+    var il = zero_limbs(nl);
+    for i in inv.mag.len { il[i] = inv.mag[i]; }
+    mont_mul(a, s, il, n, n0i, t);                       // s / (r s R)
+    mont_mul(rinv, a, r2n, n, n0i, t);                   // 1 / r
+    return true;
+}
+
 // out = c^d mod n for c < n, both at n's width, in constant time, and 1
 // if out^e == c, else 0 (a fault: out is then not to be released).
 fn rsa_private_checked(key, out: u32[:], c: const u32[:]) -> u32 {
@@ -494,16 +517,16 @@ fn rsa_private_checked(key, out: u32[:], c: const u32[:]) -> u32 {
     var tp = zero_limbs(pl + 2);
 
     // Blinding: cb = c * r^e mod n for a random r, undone with 1/r at the
-    // end; r and 1/r in constant time. (An r with no inverse shares a
-    // factor with n, and is drawn again.)
+    // end (rsa_blind_inverse). (An r with no inverse shares a factor with
+    // n, and is drawn again.)
     var rl = zero_limbs(nl);
     var rinvl = zero_limbs(nl);
     loop {
         random_below(rl, n);
-        if ct_mod_inv(rinvl, rl, n) == 1 { break; }
+        if rsa_blind_inverse(rinvl, rl, n, n0i, r2n) { break; }
     }
     var re = zero_limbs(nl);
-    mont_modexp(re, rl, key.e[..], n, n0i, r2n);
+    mont_modexp_public(re, rl, key.e[..], n, n0i, r2n);
     var tmp = zero_limbs(nl);
     var cb = zero_limbs(nl);
     mont_mul(tmp, c, re, n, n0i, tn);
@@ -512,16 +535,16 @@ fn rsa_private_checked(key, out: u32[:], c: const u32[:]) -> u32 {
     // The two halves.
     var cp = zero_limbs(pl);
     var m1 = zero_limbs(pl);
-    ct_reduce(cp, cb, p);
+    mont_reduce(cp, cb, p, p0i, r2p);
     mont_modexp(m1, cp, key.dp[..], p, p0i, r2p);
     var cq = zero_limbs(ql);
     var m2 = zero_limbs(ql);
-    ct_reduce(cq, cb, q);
+    mont_reduce(cq, cb, q, q0i, r2q);
     mont_modexp(m2, cq, key.dq[..], q, q0i, r2q);
 
     // Garner: h = qinv (m1 - m2) mod p, m = m2 + h q.
     var m2p = zero_limbs(pl);
-    ct_reduce(m2p, m2, p);
+    mont_reduce(m2p, m2, p, p0i, r2p);
     var diff = zero_limbs(pl);
     ct_mod_sub(diff, m1, m2p, p);
     var tp1 = zero_limbs(pl);
@@ -545,28 +568,20 @@ fn rsa_private_checked(key, out: u32[:], c: const u32[:]) -> u32 {
     mont_mul(tmp, mb, rinvl, n, n0i, tn);
     mont_mul(out, tmp, r2n, n, n0i, tn);
     var check = zero_limbs(nl);
-    mont_modexp(check, out, key.e[..], n, n0i, r2n);
+    mont_modexp_public(check, out, key.e[..], n, n0i, r2n);
     return ct_eq(check, c);
 }
 
 // The raw RSA functions on k-byte big-endian strings (k = rsa_size): x^e
 // and x^d mod n. False when x is not k bytes or not below n.
 fn rsa_public_op(key, x: const u8[:]) -> u8[>..], bool {
-    var out: u8[>..] = [];
-    if x.len != rsa_size(key) { return out, false; }
-    let xb = from_bytes_be(x);
-    let nb = big_of(key.n);
-    if ge(xb, nb) { return out, false; }
-    let y = modpow(xb, big_of(key.e), nb);
-    out = to_bytes_be(y, x.len);
-    return out, true;
+    return rsa_public_op_ct(key, x);
 }
 
 // x^e mod n in constant time in x, for a secret x (an encryption's padded
-// message): the same checks as rsa_public_op, with only their outcome
-// branched on, then Montgomery square-and-multiply. Only n and e, which
-// are public, are branched on: R^2 mod n comes from BigInt, and the
-// multiplies follow e's bits.
+// message) as for a public one: the same checks as rsa_public_op, with only
+// their outcome branched on, then mont_modexp_public, which branches on
+// e's bits only. n and e are public.
 fn rsa_public_op_ct(key, x: const u8[:]) -> u8[>..], bool {
     var out: u8[>..] = [];
     let nl = key.n.len;
@@ -575,27 +590,10 @@ fn rsa_public_op_ct(key, x: const u8[:]) -> u8[>..], bool {
     limbs_from_be(c, x);
     let n = key.n[..];
     if ct_lt(c, n) == 0 { return out, false; }
-    let n0i = mont_m0i(n[0]);
     var r2n = zero_limbs(nl);
-    put_limbs(r2n, mod_floor(shl(one(), 64 * nl), big_of(key.n)).mag);
-    var t = zero_limbs(nl + 2);
-    var xm = zero_limbs(nl);
-    mont_mul(xm, c, r2n, n, n0i, t);                     // x R
-    var acc = zero_limbs(nl);
-    var tmp = zero_limbs(nl);
-    for i in nl { acc[i] = xm[i]; }
-    let e = key.e[..];
-    var b = mag_bit_len(e) - 1;
-    while b > 0 {
-        b--;
-        mont_mul(tmp, acc, acc, n, n0i, t);
-        if (e[b / 32] >> (b % 32)) & 1 == 1 { mont_mul(acc, tmp, xm, n, n0i, t); }
-        else { for i in nl { acc[i] = tmp[i]; } }
-    }
-    var one_l = zero_limbs(nl);
-    one_l[0] = 1;
+    mont_r2(r2n, n);
     var m = zero_limbs(nl);
-    mont_mul(m, acc, one_l, n, n0i, t);                  // out of Montgomery form
+    mont_modexp_public(m, c, key.e[..], n, mont_m0i(n[0]), r2n);
     out.resize(x.len, 0);
     be_from_limbs(out, m);
     return out, true;

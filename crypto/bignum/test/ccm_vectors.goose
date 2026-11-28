@@ -31,8 +31,9 @@ fn unhex(s: const u8[:]) -> u8[>..] {
     return out;
 }
 
-fn main() {
-    var cases = 0;
+var cases = 0;
+
+fn vectors() {
     for line in split(embed_file("vectors/ccm.txt"), '\n') {
         let w = words(line);
         if w.len == 0 { continue; }
@@ -95,6 +96,15 @@ fn main() {
     let o10, ok10 = bignum::aes_ccm_open(k16, z[..11], "", z[..8], 16);
     check("bad lengths", !ok6 && !ok7 && !ok8 && !ok9 && !ok10);
     check("fits", bignum::ccm_fits(13, 16, 65535, 0) && !bignum::ccm_fits(13, 16, 65536, 0) && bignum::ccm_fits(12, 16, 65536, 0));
+}
+
+// Every vector on both paths: the CPU's AES instructions where it has them,
+// then the bitsliced code.
+fn main() {
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        vectors();
+    }
     print(cases, " vectors, ", checks, " checks, ", failures, " failures");
     if failures > 0 { exit(1); }
 }

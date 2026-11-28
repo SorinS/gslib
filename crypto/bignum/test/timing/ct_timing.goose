@@ -27,6 +27,12 @@ import gslib.crypto.bignum.ec;
 import gslib.crypto.bignum.ed25519;
 import gslib.crypto.bignum.camellia;
 import gslib.crypto.bignum.cmac;
+import gslib.crypto.bignum.aes;
+import gslib.crypto.bignum.gcm;
+import gslib.crypto.bignum.chacha20;
+import gslib.crypto.bignum.mlkem;
+import gslib.crypto.bignum.hmac;
+import gslib.crypto.bignum.kdf;
 
 let LIMIT = 10.0;
 
@@ -71,6 +77,14 @@ fn max_t(s: const i64[:]) -> f64 {
 }
 
 // Reports a test; a leak is a failure unless one is expected (the control).
+// A case's name with the path it ran on.
+fn path_name(name: const u8[:], soft: bool) -> u8[>..] {
+    var out: u8[>..] = [];
+    out.append(name);
+    out.append(if soft { " [bitsliced]" } else { " [CPU instructions where present]" });
+    return out;
+}
+
 fn report(name: const u8[:], s: const i64[:], leaky: bool) {
     let t = max_t(s);
     let leak = t > LIMIT;
@@ -241,10 +255,17 @@ fn main() {
         fixed[0] = 0;
         var x: u8[>..] = [];
         x.resize(k, 0);
+        var other: u8[>..] = [];
+        other.resize(k, 0);
         var s: i64[>..] = [];
         for i in 3000 * scale {
             let c = (r.rand_u64() & 1) as! u8;
-            if c == 0 { for j in k { x[j] = fixed[j]; } } else { random_bytes_into(r, x); x[0] = 0; }
+            // Both classes copy their input the same way: random bytes written
+            // just before the measurement were read through failed store
+            // forwarding (|t| 12 to 15 on the i7-8700 otherwise).
+            random_bytes_into(r, other);
+            other[0] = 0;
+            if c == 0 { for j in k { x[j] = fixed[j]; } } else { for j in k { x[j] = other[j]; } }
             let t0 = clock_ns();
             let y, ok = bignum::rsa_public_op_ct(key, x);
             sample(s, c, clock_ns() - t0);
@@ -300,6 +321,53 @@ fn main() {
             sample(s, c, clock_ns() - t0);
         }
         report("ecdsa_sign P-256, one key or random", s, false);
+    }
+
+    // ECDH on P-256 (k p, Jacobian on a = -3 curves): one private key
+    // against random ones, one peer.
+    block {
+        let curve = bignum::p256();
+        let fixed, fpub = bignum::ec_keypair(curve);
+        let other, peer = bignum::ec_keypair(curve);
+        var sk: u8[>..] = [];
+        sk.append(fixed);
+        var s: i64[>..] = [];
+        for i in 1500 * scale {
+            let c = (r.rand_u64() & 1) as! u8;
+            if c == 0 { for j in sk.len { sk[j] = fixed[j]; } } else { random_bytes_into(r, sk); sk[0] = sk[0] & 0x7f; }
+            let t0 = clock_ns();
+            let z, ok = bignum::ecdh_shared(curve, sk, peer);
+            sample(s, c, clock_ns() - t0);
+        }
+        report("ecdh_shared P-256, one key or random", s, false);
+    }
+
+    // ECDSA and ECDH on P-521 (nine 64-bit limbs, its own reduction):
+    // one private key against random ones, the top byte 0 in both, as
+    // random keys below n need.
+    block {
+        let curve = bignum::p521();
+        let kp, kpub = bignum::ec_keypair(curve);
+        var fixed: u8[>..] = [];
+        fixed.append(kp);
+        fixed[0] = 0;
+        let other, peer = bignum::ec_keypair(curve);
+        var sk: u8[>..] = [];
+        sk.append(fixed);
+        var s: i64[>..] = [];
+        var s2: i64[>..] = [];
+        for i in 600 * scale {
+            let c = (r.rand_u64() & 1) as! u8;
+            if c == 0 { for j in sk.len { sk[j] = fixed[j]; } } else { random_bytes_into(r, sk); sk[0] = 0; }
+            let t0 = clock_ns();
+            let sig = bignum::ecdsa_sign(curve, sk, "a message");
+            sample(s, c, clock_ns() - t0);
+            let t1 = clock_ns();
+            let z, ok = bignum::ecdh_shared(curve, sk, peer);
+            sample(s2, c, clock_ns() - t1);
+        }
+        report("ecdsa_sign P-521, one key or random", s, false);
+        report("ecdh_shared P-521, one key or random", s2, false);
     }
 
     // Ed25519: one seed against random ones, one message.
@@ -380,6 +448,252 @@ fn main() {
             acc ^= t[0];
         }
         report("cmac camellia-128, one key or random", s, false);
+        if acc == 1 && failures == 12345 { print(""); }
+    }
+
+    // The AES and GCM cases run on both paths: the CPU's instructions where it
+    // has them (cpu::aes_enc, clmul), then the bitsliced code.
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        // AES-128's key schedule and one block (a single-lane pass of the
+        // fixsliced core): one key against random ones.
+        block {
+            var fixed: u8[16] = [0; 16];
+            random_bytes_into(r, fixed);
+            var key: u8[16] = [0; 16];
+            var other: u8[16] = [0; 16];
+            let zero: u8[16] = [0; 16];
+            var acc: u8 = 0;
+            var s: i64[>..] = [];
+            for i in 3000 * scale {
+                let c = (r.rand_u64() & 1) as! u8;
+                // Both classes copy their key the same way: a random key written
+                // byte by byte just before was read through failed store
+                // forwarding, which the instructions' short key schedule showed
+                // as a difference on the i7-8700 (|t| 12 to 19).
+                random_bytes_into(r, other);
+                if c == 0 { key = fixed; } else { key = other; }
+                let t0 = clock_ns();
+                let k = bignum::aes_init(key);
+                let out = bignum::aes_encrypt_block(k, zero);
+                sample(s, c, clock_ns() - t0);
+                acc ^= out[0];
+            }
+            report(path_name("aes-128 key schedule and encrypt, one key or random", soft), s, false);
+            if acc == 1 && failures == 12345 { print(""); }
+        }
+
+        // AES-256 decryption, four blocks in one pass: one input or random.
+        block {
+            var key: u8[32] = [0; 32];
+            random_bytes_into(r, key);
+            let k = bignum::aes_init(key);
+            var fixed: u8[64] = [0; 64];
+            random_bytes_into(r, fixed);
+            var blk: u8[64] = [0; 64];
+            var other: u8[64] = [0; 64];
+            var acc: u8 = 0;
+            var s: i64[>..] = [];
+            for i in 3000 * scale {
+                let c = (r.rand_u64() & 1) as! u8;
+                // Both classes copy their input the same way, as for the key
+                // schedule above (|t| 15 to 19 on the i7-8700 otherwise).
+                random_bytes_into(r, other);
+                if c == 0 { blk = fixed; } else { blk = other; }
+                let t0 = clock_ns();
+                for j in 10 { bignum::aes_decrypt_n(k, blk, 4); }
+                sample(s, c, clock_ns() - t0);
+                acc ^= blk[0];
+            }
+            report(path_name("aes-256 decrypt, four blocks, one input or random", soft), s, false);
+            if acc == 1 && failures == 12345 { print(""); }
+        }
+
+        // AES-128-GCM over 256 bytes with one key: one message or random ones
+        // (GHASH's multiplies on the data, the CTR passes).
+        block {
+            var key: u8[16] = [0; 16];
+            random_bytes_into(r, key);
+            let g = bignum::gcm_init(key);
+            let nonce: u8[12] = [7; 12];
+            var fixed: u8[256] = [0; 256];
+            random_bytes_into(r, fixed);
+            var msg: u8[256] = [0; 256];
+            var acc: u8 = 0;
+            var s: i64[>..] = [];
+            for i in 3000 * scale {
+                let c = (r.rand_u64() & 1) as! u8;
+                if c == 0 { msg = fixed; } else { random_bytes_into(r, msg); }
+                let t0 = clock_ns();
+                let tag = bignum::gcm_encrypt(g, nonce, "", msg);
+                sample(s, c, clock_ns() - t0);
+                acc ^= tag[0];
+            }
+            report(path_name("aes-128-gcm 256 bytes, one message or random", soft), s, false);
+            if acc == 1 && failures == 12345 { print(""); }
+        }
+
+        // GCM's setup and a short message: one key (so one H and its powers)
+        // against random ones.
+        block {
+            var fixed: u8[16] = [0; 16];
+            random_bytes_into(r, fixed);
+            var key: u8[16] = [0; 16];
+            var other: u8[16] = [0; 16];
+            let nonce: u8[12] = [7; 12];
+            var msg: u8[64] = [0; 64];
+            var acc: u8 = 0;
+            var s: i64[>..] = [];
+            for i in 3000 * scale {
+                let c = (r.rand_u64() & 1) as! u8;
+                // Both classes copy their key the same way: a random key written
+                // byte by byte just before was read through failed store
+                // forwarding, which the instructions' short key schedule showed
+                // as a difference on the i7-8700 (|t| 12 to 19).
+                random_bytes_into(r, other);
+                if c == 0 { key = fixed; } else { key = other; }
+                let t0 = clock_ns();
+                let g = bignum::gcm_init(key);
+                let tag = bignum::gcm_encrypt(g, nonce, "", msg);
+                sample(s, c, clock_ns() - t0);
+                acc ^= tag[0];
+            }
+            report(path_name("aes-128-gcm init and 64 bytes, one key or random", soft), s, false);
+            if acc == 1 && failures == 12345 { print(""); }
+        }
+    }
+    bignum::aes_soft_only = false;
+
+    // ChaCha20-Poly1305 over 256 bytes: one key and message against random
+    // ones (the four-lane ChaCha20 and the 64-bit-limb Poly1305).
+    block {
+        var fkey: u8[32] = [0; 32];
+        random_bytes_into(r, fkey);
+        var fmsg: u8[256] = [0; 256];
+        random_bytes_into(r, fmsg);
+        var key: u8[32] = [0; 32];
+        var msg: u8[256] = [0; 256];
+        let nonce: u8[12] = [9; 12];
+        var acc: u8 = 0;
+        var s: i64[>..] = [];
+        for i in 3000 * scale {
+            let c = (r.rand_u64() & 1) as! u8;
+            if c == 0 { key = fkey; msg = fmsg; } else { random_bytes_into(r, key); random_bytes_into(r, msg); }
+            let t0 = clock_ns();
+            let tag = bignum::chacha20_poly1305_encrypt(key, nonce, "", msg);
+            sample(s, c, clock_ns() - t0);
+            acc ^= tag[0];
+        }
+        report("chacha20-poly1305 256 bytes, one key and message or random", s, false);
+        if acc == 1 && failures == 12345 { print(""); }
+    }
+
+    // Poly1305 alone, 256 bytes: one key and message or random, including
+    // all-ones inputs that drive the limbs and carries to their maximum.
+    block {
+        var fkey: u8[32] = [0xff; 32];
+        var fmsg: u8[256] = [0xff; 256];
+        var key: u8[32] = [0; 32];
+        var msg: u8[256] = [0; 256];
+        var acc: u8 = 0;
+        var s: i64[>..] = [];
+        for i in 3000 * scale {
+            let c = (r.rand_u64() & 1) as! u8;
+            if c == 0 { key = fkey; msg = fmsg; } else { random_bytes_into(r, key); random_bytes_into(r, msg); }
+            let t0 = clock_ns();
+            for j in 4 { let t = bignum::poly1305(key, msg); acc ^= t[0]; }
+            sample(s, c, clock_ns() - t0);
+        }
+        report("poly1305 256 bytes, all-ones or random", s, false);
+        if acc == 1 && failures == 12345 { print(""); }
+    }
+
+    // ML-KEM-768 decapsulation with one key: a valid ciphertext against
+    // random ones, which fail the re-encryption check and take the
+    // implicit rejection key (the decryption, the comparison and the
+    // masked choice of key all touch the secret).
+    block {
+        var seed: u8[64] = [0; 64];
+        random_bytes_into(r, seed);
+        let ek, dk = bignum::mlkem_keys_from_seed(3, seed);
+        var m: u8[32] = [0; 32];
+        random_bytes_into(r, m);
+        let ss, valid, oke = bignum::mlkem_encaps_with(3, ek, m);
+        var c: u8[1088] = [0; 1088];
+        var acc: u8 = 0;
+        var s: i64[>..] = [];
+        for i in 3000 * scale {
+            let cl = (r.rand_u64() & 1) as! u8;
+            if cl == 0 { for j in 1088 { c[j] = valid[j]; } } else { random_bytes_into(r, c); }
+            let t0 = clock_ns();
+            let key, ok = bignum::mlkem_decaps_dk(3, dk, c);
+            sample(s, cl, clock_ns() - t0);
+            acc ^= key[0];
+        }
+        report("mlkem768 decaps, a valid ciphertext or random (rejected) ones", s, false);
+        if acc == 1 && failures == 12345 { print(""); }
+    }
+
+    // ML-KEM-768 key generation's secret part (kpke_keygen_with: the noise,
+    // the NTTs and A s + e) on one matrix: one sigma against random ones.
+    // The matrix itself comes from the public rho by rejection sampling,
+    // whose time depends on rho, so it is made once outside the timing.
+    block {
+        var rho: u8[32] = [0; 32];
+        random_bytes_into(r, rho);
+        var a: i16[2304] = [0; 2304];
+        bignum::mlkem_matrix(a, rho, 3, false);
+        var fixed: u8[32] = [0; 32];
+        random_bytes_into(r, fixed);
+        var sigma: u8[32] = [0; 32];
+        var acc: u8 = 0;
+        var s: i64[>..] = [];
+        for i in 3000 * scale {
+            let cl = (r.rand_u64() & 1) as! u8;
+            if cl == 0 { sigma = fixed; } else { random_bytes_into(r, sigma); }
+            let t0 = clock_ns();
+            let ek, dk = bignum::kpke_keygen_with(a, rho, sigma, 3);
+            sample(s, cl, clock_ns() - t0);
+            acc ^= dk[0];
+        }
+        report("mlkem768 keygen (secret part), one sigma or random", s, false);
+        if acc == 1 && failures == 12345 { print(""); }
+    }
+
+    // HMAC-SHA-256 and HMAC-SHA-512 over 200 bytes, and PBKDF2-SHA-256
+    // (64 iterations, the keyed states and the fixed-size compressions of
+    // pbkdf2_iter_sha256): one key (all zeros) or random keys of the same
+    // length, the message fixed.
+    block {
+        var zero: u8[32] = [0; 32];
+        var key: u8[32] = [0; 32];
+        var other: u8[32] = [0; 32];
+        var msg: u8[200] = [0; 200];
+        random_bytes_into(r, msg);
+        var acc: u8 = 0;
+        var s: i64[>..] = [];
+        var s2: i64[>..] = [];
+        var s3: i64[>..] = [];
+        for i in 3000 * scale {
+            let c = (r.rand_u64() & 1) as! u8;
+            // Both classes copy their key the same way (|t| 34 with GCC on the
+            // i7-8700 when the random key was written just before).
+            random_bytes_into(r, other);
+            if c == 0 { key = zero; } else { key = other; }
+            var t0 = clock_ns();
+            let t = bignum::hmac(256, key, msg);
+            sample(s, c, clock_ns() - t0);
+            t0 = clock_ns();
+            let t2 = bignum::hmac(512, key, msg);
+            sample(s2, c, clock_ns() - t0);
+            t0 = clock_ns();
+            let t3 = bignum::pbkdf2(256, key, "saltSALTsalt", 64, 32);
+            sample(s3, c, clock_ns() - t0);
+            acc ^= t[0] ^ t2[0] ^ t3[0];
+        }
+        report("hmac-sha256 200 bytes, one key or random", s, false);
+        report("hmac-sha512 200 bytes, one key or random", s2, false);
+        report("pbkdf2-sha256 64 iterations, one password or random", s3, false);
         if acc == 1 && failures == 12345 { print(""); }
     }
 

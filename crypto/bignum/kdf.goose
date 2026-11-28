@@ -90,22 +90,135 @@ fn pbkdf2_with(s0, bits: i64, password: const u8[:], salt: const u8[:], iter: i6
         kdf_update(s, salt);
         kdf_update(s, be);
         kdf_final(s, bits, u);
-        for it in iter {
-            if it > 0 {
-                s = inner;
-                kdf_update(s, u[..hl]);
-                kdf_final(s, bits, u);
-            }
-            s = outer;
-            kdf_update(s, u[..hl]);
-            kdf_final(s, bits, u);
-            for i in hl { t[i] = if it == 0 { u[i] } else { t[i] ^ u[i] }; }
-        }
+        s = outer;
+        kdf_update(s, u[..hl]);
+        kdf_final(s, bits, u);
+        for i in hl { t[i] = u[i]; }
+        pbkdf2_rest(inner, outer, bits, u, t, hl, iter);
         out.append(t[..::min(hl, len - out.len)]);
         index++;
     }
     return out;
 }
+
+// Iterations 2 to iter of one output block: u holds U_1 and t T = U_1 on
+// entry, T = U_1 ^ ... ^ U_iter on return. In general, two HMAC hashes from
+// the keyed states each time; over SHA-1 and SHA-2, the pbkdf2_iter_*
+// functions.
+fn pbkdf2_rest_any(inner, outer, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    for it in 1..iter {
+        var s = inner;
+        kdf_update(s, u[..hl]);
+        kdf_final(s, bits, u);
+        s = outer;
+        kdf_update(s, u[..hl]);
+        kdf_final(s, bits, u);
+        for i in hl { t[i] ^= u[i]; }
+    }
+}
+
+fn pbkdf2_rest(inner: const Sha256&, outer: const Sha256&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    assert(inner.used == 0 && outer.used == 0);
+    pbkdf2_iter_sha256(inner.h, outer.h, u, t, hl, iter);
+}
+fn pbkdf2_rest(inner: const Sha1&, outer: const Sha1&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    assert(inner.used == 0 && outer.used == 0);
+    pbkdf2_iter_sha1(inner.h, outer.h, u, t, iter);
+}
+fn pbkdf2_rest(inner: const Sha512&, outer: const Sha512&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    assert(inner.used == 0 && outer.used == 0);
+    pbkdf2_iter_sha512(inner.h, outer.h, u, t, hl, iter);
+}
+fn pbkdf2_rest(inner: const Md5&, outer: const Md5&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    pbkdf2_rest_any(inner, outer, bits, u, t, hl, iter);
+}
+fn pbkdf2_rest(inner: const Keccak&, outer: const Keccak&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    pbkdf2_rest_any(inner, outer, bits, u, t, hl, iter);
+}
+fn pbkdf2_rest(inner: const Blake2b&, outer: const Blake2b&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    pbkdf2_rest_any(inner, outer, bits, u, t, hl, iter);
+}
+fn pbkdf2_rest(inner: const Blake2s&, outer: const Blake2s&, bits: i64, u: u8[:], t: u8[:], hl: i64, iter: i64) {
+    pbkdf2_rest_any(inner, outer, bits, u, t, hl, iter);
+}
+
+// Iterations 2 to iter of one PBKDF2 output block over SHA-256 or SHA-224:
+// u holds U_1 and t T = U_1 on entry, T = U_1 ^ ... ^ U_iter on return.
+// Every U_j is an HMAC of hl bytes, so its inner and outer hashes are each
+// one compression of a block whose padding (0x80, zeros, the bit length
+// of 64 + hl bytes) never changes: the block is built once, each iteration
+// writes U into its first hl bytes and compresses it from the keyed
+// states, which were hashed once. No buffering, no finalization, the
+// state and T as words.
+fn pbkdf2_iter_sha256(inner: const u32[8]&, outer: const u32[8]&, u: const u8[:], t: u8[:], hl: i64, iter: i64) {
+    assert(hl == 32 || hl == 28);
+    let nw = hl / 4;
+    var blk: u8[64] = [0; 64];
+    for i in hl { blk[i] = u[i]; }
+    blk[hl] = 0x80;
+    sha_st32be(blk, 60, ((64 + hl) * 8) as! u32);
+    var acc: u32[8] = [0; 8];
+    for w in nw { acc[w] = sha_ld32be(t, 4 * w); }
+    for it in 1..iter {
+        var h = inner;
+        sha256_blocks(h, blk);
+        for w in nw { sha_st32be(blk, 4 * w, h[w]); }
+        h = outer;
+        sha256_blocks(h, blk);
+        for w in nw { sha_st32be(blk, 4 * w, h[w]); acc[w] ^= h[w]; }
+    }
+    for w in nw { sha_st32be(t, 4 * w, acc[w]); }
+}
+
+// The same over SHA-1 (hl 20).
+fn pbkdf2_iter_sha1(inner: const u32[5]&, outer: const u32[5]&, u: const u8[:], t: u8[:], iter: i64) {
+    var blk: u8[64] = [0; 64];
+    for i in 20 { blk[i] = u[i]; }
+    blk[20] = 0x80;
+    sha1_st32be(blk, 60, (64 + 20) * 8);
+    var acc: u32[5] = [0; 5];
+    for w in 5 { acc[w] = sha1_ld32be(t, 4 * w); }
+    for it in 1..iter {
+        var h = inner;
+        sha1_blocks(h, blk);
+        for w in 5 { sha1_st32be(blk, 4 * w, h[w]); }
+        h = outer;
+        sha1_blocks(h, blk);
+        for w in 5 { sha1_st32be(blk, 4 * w, h[w]); acc[w] ^= h[w]; }
+    }
+    for w in 5 { sha1_st32be(t, 4 * w, acc[w]); }
+}
+
+// The same over SHA-512, SHA-384, SHA-512/256 and SHA-512/224 (hl 64, 48,
+// 32 or 28: the last ends half way through a word, whose other half is
+// the padding's).
+fn pbkdf2_iter_sha512(inner: const u64[8]&, outer: const u64[8]&, u: const u8[:], t: u8[:], hl: i64, iter: i64) {
+    assert(hl == 64 || hl == 48 || hl == 32 || hl == 28);
+    let nw = hl / 8;
+    let half = hl % 8 != 0;
+    var blk: u8[128] = [0; 128];
+    for i in hl { blk[i] = u[i]; }
+    blk[hl] = 0x80;
+    sha_st64be(blk, 120, ((128 + hl) * 8) as! u64);
+    var acc: u64[8] = [0; 8];
+    var tw: u8[64] = [0; 64];
+    for i in hl { tw[i] = t[i]; }
+    for w in 8 { acc[w] = sha_ld64be(tw, 8 * w); }
+    for it in 1..iter {
+        var h = inner;
+        sha512_blocks(h, blk);
+        for w in nw { sha_st64be(blk, 8 * w, h[w]); }
+        if half { sha_st32be(blk, 8 * nw, (h[nw] >> 32) as! u32); }
+        h = outer;
+        sha512_blocks(h, blk);
+        for w in nw { sha_st64be(blk, 8 * w, h[w]); }
+        if half { sha_st32be(blk, 8 * nw, (h[nw] >> 32) as! u32); }
+        for w in 8 { acc[w] ^= h[w]; }
+    }
+    for w in 8 { sha_st64be(tw, 8 * w, acc[w]); }
+    for i in hl { t[i] = tw[i]; }
+}
+
 
 // PBKDF2 with HMAC over the hash `bits` (a bignum.hmac id): len bytes from
 // iter >= 1 iterations.

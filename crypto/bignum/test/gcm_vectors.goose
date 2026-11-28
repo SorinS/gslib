@@ -29,7 +29,7 @@ fn unhex(s: const u8[:]) -> u8[>..] {
     return out;
 }
 
-fn main() {
+fn vectors() {
     for line in split(embed_file("vectors/gcm.txt"), '\n') {
         let w = words(line);
         if w.len == 0 { continue; }
@@ -100,6 +100,15 @@ fn main() {
     // The size limit every entry point checks, at its boundary.
     check("gcm_fits", bignum::gcm_fits(0) && bignum::gcm_fits(bignum::GCM_MAX) && !bignum::gcm_fits(bignum::GCM_MAX + 1)
           && !bignum::gcm_fits(-1) && bignum::GCM_MAX == (4294967296 - 2) * 16);
+}
+
+// Every vector on both paths: the CPU's AES instructions where it has them,
+// then the bitsliced code.
+fn main() {
+    for soft in [false, true] {
+        bignum::aes_soft_only = soft;
+        vectors();
+    }
     print("gcm vectors: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);
 }

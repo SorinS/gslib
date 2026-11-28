@@ -53,13 +53,27 @@ fn main() {
     let sig = bignum::ed25519_sign(seed, "hello");
     print("Ed25519: ", bignum::ed25519_verify(pk, "hello", sig),
           ", on another message: ", bignum::ed25519_verify(pk, "hellO", sig));
+    // A key derived once from the seed signs without recomputing the
+    // public key: the same signature, in less time.
+    let key = bignum::ed25519_key(seed);
+    print("Ed25519 key: same public key ", key.pk == pk,
+          ", same signature ", bignum::ed25519_sign_key(key, "hello") == sig);
     let reps = 20;
     var t0 = clock();
     for i in reps { let s = bignum::ed25519_sign(seed, "hello"); }
     let ts = us(clock() - t0, reps);
     t0 = clock();
+    for i in reps { let s = bignum::ed25519_sign_key(key, "hello"); }
+    let tk = us(clock() - t0, reps);
+    t0 = clock();
     for i in reps { let v = bignum::ed25519_verify(pk, "hello", sig); }
-    print("Ed25519: sign ", ts, " us, verify ", us(clock() - t0, reps), " us");
+    let tv = us(clock() - t0, reps);
+    // A public key decoded once verifies without decoding A each time.
+    let vk = bignum::ed25519_public_key(pk);
+    t0 = clock();
+    for i in reps { let v = bignum::ed25519_verify_key(vk, "hello", sig); }
+    print("Ed25519: sign ", ts, " us, with a key ", tk, " us, verify ", tv, " us, with a decoded key ",
+          us(clock() - t0, reps), " us, same answer ", bignum::ed25519_verify_key(vk, "hello", sig));
 
     // From a shared secret to traffic keys, the TLS 1.3 way (simplified).
     let a, apk = bignum::ec_keypair(p256);

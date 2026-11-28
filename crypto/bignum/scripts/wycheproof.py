@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run Wycheproof's test vectors (github.com/C2SP/wycheproof) against bignum.
 
-    python3 scripts/wycheproof.py [--wycheproof DIR] [--goose PATH] [--native] [--list] [file ...]
+    python3 scripts/wycheproof.py [--wycheproof DIR] [--goose PATH] [--soft] [--list] [file ...]
 
 Each Wycheproof JSON file this package has an API for is converted to the
 line format test/wycheproof/wycheproof.goose reads (one test a line), and
@@ -325,6 +325,8 @@ def main():
     ap.add_argument("--wycheproof", default=os.environ.get("WYCHEPROOF") or os.path.join(ROOT, "..", "wycheproof.git"))
     ap.add_argument("--goose")
     ap.add_argument("--list", action="store_true", help="only list the files that would run")
+    ap.add_argument("--soft", action="store_true",
+                    help="run the software paths (bitsliced AES, GHASH and SHA in software), not the CPU's instructions")
     ap.add_argument("files", nargs="*", help="Wycheproof file names (without _test.json); all wanted ones by default")
     args = ap.parse_args()
     vdir = os.path.join(args.wycheproof, "testvectors_v1")
@@ -362,7 +364,7 @@ def main():
             path = os.path.join(tmp, n + ".txt")
             with open(path, "w") as f:
                 f.write("\n".join(lines) + "\n")
-            r = subprocess.run([exe, path], capture_output=True, text=True)
+            r = subprocess.run([exe, path] + (["soft"] if args.soft else []), capture_output=True, text=True)
             out = r.stdout.splitlines()
             if r.returncode != 0 or not out:
                 print(f"| {n} | {d['numberOfTests']} | CRASH | | | | |")

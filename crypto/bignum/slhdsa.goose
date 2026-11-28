@@ -172,14 +172,14 @@ fn slh_shake(c: const SlhCtx&, a: const u32[:], m: const u8[:], out: u8[:]) {
     for i in n / 8 { st[pos] ^= slh_lane(c.pk_seed, 8 * i); pos++; }
     for i in 4 { st[pos] ^= slh_bswap32(a[2 * i]) | (slh_bswap32(a[2 * i + 1]) << 32); pos++; }
     for i in m.len / 8 {
-        if pos == 17 { slh_keccak_f(st); pos = 0; }
+        if pos == 17 { keccak_f(st); pos = 0; }
         st[pos] ^= slh_lane(m, 8 * i);
         pos++;
     }
-    if pos == 17 { slh_keccak_f(st); pos = 0; }
+    if pos == 17 { keccak_f(st); pos = 0; }
     st[pos] ^= 0x1f;
     st[16] ^= 0x8000000000000000;
-    slh_keccak_f(st);
+    keccak_f(st);
     for i in out.len { out[i] = (st[i / 8] >> (8 * (i % 8))) as! u8; }
 }
 
@@ -262,127 +262,12 @@ fn slh_sha2(c: const SlhCtx&, a: const u32[:], m: const u8[:], out: u8[:], big: 
     if big { slh_sha512_run(c, b[..len], out); } else { slh_sha256_run(c, b[..len], out); }
 }
 
-// Keccak-f[1600] and the SHA-256 and SHA-512 compressions as sha3's,
-// sha256's and sha512's, with the state in locals: Keccak's round and
-// SHA-256 fully unrolled (its message schedule in locals too), SHA-512's
-// rounds eight at a time. An SLH-DSA signature takes millions of them, and
-// these run three to ten times faster than the general ones.
-fn slh_keccak_f(st: u64[:]) {
-    var a0 = st[0];
-    var a1 = st[1];
-    var a2 = st[2];
-    var a3 = st[3];
-    var a4 = st[4];
-    var a5 = st[5];
-    var a6 = st[6];
-    var a7 = st[7];
-    var a8 = st[8];
-    var a9 = st[9];
-    var a10 = st[10];
-    var a11 = st[11];
-    var a12 = st[12];
-    var a13 = st[13];
-    var a14 = st[14];
-    var a15 = st[15];
-    var a16 = st[16];
-    var a17 = st[17];
-    var a18 = st[18];
-    var a19 = st[19];
-    var a20 = st[20];
-    var a21 = st[21];
-    var a22 = st[22];
-    var a23 = st[23];
-    var a24 = st[24];
-    for round in 24 {
-        let c0 = a0 ^ a5 ^ a10 ^ a15 ^ a20;
-        let c1 = a1 ^ a6 ^ a11 ^ a16 ^ a21;
-        let c2 = a2 ^ a7 ^ a12 ^ a17 ^ a22;
-        let c3 = a3 ^ a8 ^ a13 ^ a18 ^ a23;
-        let c4 = a4 ^ a9 ^ a14 ^ a19 ^ a24;
-        let d0 = c4 ^ ((c1 << 1) | (c1 >> 63));
-        let d1 = c0 ^ ((c2 << 1) | (c2 >> 63));
-        let d2 = c1 ^ ((c3 << 1) | (c3 >> 63));
-        let d3 = c2 ^ ((c4 << 1) | (c4 >> 63));
-        let d4 = c3 ^ ((c0 << 1) | (c0 >> 63));
-        let b0 = (a0 ^ d0);
-        let t5 = (a5 ^ d0); let b16 = (t5 << 36) | (t5 >> 28);
-        let t10 = (a10 ^ d0); let b7 = (t10 << 3) | (t10 >> 61);
-        let t15 = (a15 ^ d0); let b23 = (t15 << 41) | (t15 >> 23);
-        let t20 = (a20 ^ d0); let b14 = (t20 << 18) | (t20 >> 46);
-        let t1 = (a1 ^ d1); let b10 = (t1 << 1) | (t1 >> 63);
-        let t6 = (a6 ^ d1); let b1 = (t6 << 44) | (t6 >> 20);
-        let t11 = (a11 ^ d1); let b17 = (t11 << 10) | (t11 >> 54);
-        let t16 = (a16 ^ d1); let b8 = (t16 << 45) | (t16 >> 19);
-        let t21 = (a21 ^ d1); let b24 = (t21 << 2) | (t21 >> 62);
-        let t2 = (a2 ^ d2); let b20 = (t2 << 62) | (t2 >> 2);
-        let t7 = (a7 ^ d2); let b11 = (t7 << 6) | (t7 >> 58);
-        let t12 = (a12 ^ d2); let b2 = (t12 << 43) | (t12 >> 21);
-        let t17 = (a17 ^ d2); let b18 = (t17 << 15) | (t17 >> 49);
-        let t22 = (a22 ^ d2); let b9 = (t22 << 61) | (t22 >> 3);
-        let t3 = (a3 ^ d3); let b5 = (t3 << 28) | (t3 >> 36);
-        let t8 = (a8 ^ d3); let b21 = (t8 << 55) | (t8 >> 9);
-        let t13 = (a13 ^ d3); let b12 = (t13 << 25) | (t13 >> 39);
-        let t18 = (a18 ^ d3); let b3 = (t18 << 21) | (t18 >> 43);
-        let t23 = (a23 ^ d3); let b19 = (t23 << 56) | (t23 >> 8);
-        let t4 = (a4 ^ d4); let b15 = (t4 << 27) | (t4 >> 37);
-        let t9 = (a9 ^ d4); let b6 = (t9 << 20) | (t9 >> 44);
-        let t14 = (a14 ^ d4); let b22 = (t14 << 39) | (t14 >> 25);
-        let t19 = (a19 ^ d4); let b13 = (t19 << 8) | (t19 >> 56);
-        let t24 = (a24 ^ d4); let b4 = (t24 << 14) | (t24 >> 50);
-        a0 = b0 ^ (~b1 & b2);
-        a1 = b1 ^ (~b2 & b3);
-        a2 = b2 ^ (~b3 & b4);
-        a3 = b3 ^ (~b4 & b0);
-        a4 = b4 ^ (~b0 & b1);
-        a5 = b5 ^ (~b6 & b7);
-        a6 = b6 ^ (~b7 & b8);
-        a7 = b7 ^ (~b8 & b9);
-        a8 = b8 ^ (~b9 & b5);
-        a9 = b9 ^ (~b5 & b6);
-        a10 = b10 ^ (~b11 & b12);
-        a11 = b11 ^ (~b12 & b13);
-        a12 = b12 ^ (~b13 & b14);
-        a13 = b13 ^ (~b14 & b10);
-        a14 = b14 ^ (~b10 & b11);
-        a15 = b15 ^ (~b16 & b17);
-        a16 = b16 ^ (~b17 & b18);
-        a17 = b17 ^ (~b18 & b19);
-        a18 = b18 ^ (~b19 & b15);
-        a19 = b19 ^ (~b15 & b16);
-        a20 = b20 ^ (~b21 & b22);
-        a21 = b21 ^ (~b22 & b23);
-        a22 = b22 ^ (~b23 & b24);
-        a23 = b23 ^ (~b24 & b20);
-        a24 = b24 ^ (~b20 & b21);
-        a0 ^= KECCAK_RC[round];
-    }
-    st[0] = a0;
-    st[1] = a1;
-    st[2] = a2;
-    st[3] = a3;
-    st[4] = a4;
-    st[5] = a5;
-    st[6] = a6;
-    st[7] = a7;
-    st[8] = a8;
-    st[9] = a9;
-    st[10] = a10;
-    st[11] = a11;
-    st[12] = a12;
-    st[13] = a13;
-    st[14] = a14;
-    st[15] = a15;
-    st[16] = a16;
-    st[17] = a17;
-    st[18] = a18;
-    st[19] = a19;
-    st[20] = a20;
-    st[21] = a21;
-    st[22] = a22;
-    st[23] = a23;
-    st[24] = a24;
-}
-
+// The SHA-256 and SHA-512 compressions as sha256's and sha512's, with the
+// state in locals: SHA-256 fully unrolled (its message schedule in locals
+// too), SHA-512's rounds eight at a time. An SLH-DSA signature takes
+// millions of them, and these run three to ten times faster than the
+// general ones. (Keccak-f is sha3's keccak_f, which keeps its state in
+// locals the same way.)
 fn slh_sha256_compress(st: u32[:], m: const u32[:]) {
     let w0 = m[0];
     let w1 = m[1];

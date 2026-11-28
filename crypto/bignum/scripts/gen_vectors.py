@@ -192,6 +192,9 @@ def main():
     import ccm_vectors
     for name, lines in ccm_vectors.generate().items():
         write(name, lines)
+    import bigint_edge_vectors
+    for name, lines in bigint_edge_vectors.generate().items():
+        write(name, lines)
 
 
 def write(name, lines):
