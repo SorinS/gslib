@@ -57,6 +57,8 @@ a git repository, is created with `git init`. --tag defaults to gslib's
 tag at HEAD, or, when HEAD has none, the latest tag before it (said so
 on stderr).
 --graph prints the dependency graph and the order to tag and push in.
+scripts/split_tag.py makes a release with it (pins, tests, then the
+commits and tags in that order), and scripts/split_push.py pushes it.
 """
 
 import argparse

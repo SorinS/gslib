@@ -1328,6 +1328,8 @@ regex.goose, regex/                   regex, the same
 examples/<lib>/                       each library's examples (excluded too)
 scripts/run_all.py            every library's unit tests
 scripts/split.py              the standalone repositories, synced from here
+scripts/split_tag.py          a release: pins, tests, then the commits and tags, here and there
+scripts/split_push.py         the release pushed, in the same order
 Makefile                      the programs, checks and tests
 ```
 
@@ -1362,6 +1364,18 @@ and tagged on its own, in the order `--graph` prints. Files an older
 copy of a library left there are deleted (`--keep-stale` keeps them);
 anything else only a repository has, its LICENSE and .gitignore among
 them, is kept.
+
+Releasing is scripted on top of it. `scripts/split_tag.py vX.Y.Z` stops
+before changing anything unless gslib and every repository are on main
+with nothing tracked left uncommitted; then it moves gslib's pins
+(`SorinS/gslib@…`, `SorinS/<repo>@…`) to vX.Y.Z, runs gslib's tests and
+the repositories' (a `--mode local` split, its root files through `goose
+check`, or each repository's own tests with `--full`), commits and tags
+gslib "Version vX.Y.Z", and syncs, commits and tags each repository in
+the `--graph` order. It pushes nothing: `scripts/split_push.py vX.Y.Z`
+does, gslib first and then that order, once every repository has an
+origin and the tag at main's tip. Both take `--dry-run`, and both can be
+run again after a failure, skipping what is done.
 
 ## Examples
 
