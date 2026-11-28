@@ -165,3 +165,20 @@ fn chacha20_poly1305(key: const u8[:], nonce: const u8[:], aad: const u8[:], dat
     assert(key.len == 32 && nonce.len == 12);
     return cpu_detail::chacha20_poly1305(key[0], nonce[0], aad, data, tag[0], if decrypt { 1 } else { 0 }) == 16;
 }
+
+// SHA-1, SHA-256 and SHA-512 compression over the whole batches of blocks
+// (eight for SHA-1 and SHA-256, four for SHA-512) on AVX2 and BMI2, for the
+// x86-64 CPUs without SHA instructions: the batch's message schedules in
+// vector lanes, then each block's rounds with rorx and andn. Returns the
+// bytes done, or 0 where this build or CPU has no such code (TinyCC, arm64,
+// x86 without AVX2); the caller does the rest.
+extern fn cpu_detail::sha1_blocks_avx2(state: u32&, blocks: const u8[:]) -> i64 = "gslc_sha1_avx2";
+extern fn cpu_detail::sha256_blocks_avx2(state: u32&, blocks: const u8[:]) -> i64 = "gslc_sha256_avx2";
+extern fn cpu_detail::sha512_blocks_avx2(state: u64&, blocks: const u8[:]) -> i64 = "gslc_sha512_avx2";
+fn sha1_blocks_avx2(state: u32[5]&, blocks: const u8[:]) -> i64 { return cpu_detail::sha1_blocks_avx2(state[0], blocks); }
+fn sha256_blocks_avx2(state: u32[8]&, blocks: const u8[:]) -> i64 {
+    return cpu_detail::sha256_blocks_avx2(state[0], blocks);
+}
+fn sha512_blocks_avx2(state: u64[8]&, blocks: const u8[:]) -> i64 {
+    return cpu_detail::sha512_blocks_avx2(state[0], blocks);
+}

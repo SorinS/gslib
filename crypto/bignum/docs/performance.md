@@ -2232,6 +2232,63 @@ has no -std=c++20 for three compiler-process tests; git 2.25 has no
   (build the padded block once, call `sha256_blocks` twice per iteration)
   belongs in kdf.goose with the hash work.
 
+## 0.9.5: P-256's k G from a table, SHA on AVX2
+
+### P-256's k G: signed 6-bit windows over a precomputed table (`fx_mul_base_p256`)
+
+**What.** k G on P-256 takes 43 signed 6-bit windows of the scalar
+(Booth's recoding, `ec_booth6`), and adds each digit's |d| 2^(6w) G from
+a table of 43 x 32 affine multiples (`p256_table.goose`, 88 KiB, made by
+`scripts/p256_table.py`) by the mixed Jacobian formula, the sign applied
+by a masked negation of y: 43 additions and no doublings, where the comb
+took 64 doublings and 64 additions. The other curves keep the comb.
+
+**Constant time.** Every window scans its 32 entries (x and y), adds,
+and selects: a digit of 0 keeps the accumulator, an accumulator at
+infinity takes the entry. The scalar is reduced mod n first (one masked
+subtraction), and then the formula's exceptions cannot occur: before
+window w the accumulator is A G with |A| <= 2^(6w - 1) and the entry d
+2^(6w) G with 1 <= |d| <= 32, so A = +-d 2^(6w) mod n would need equal
+integers below the top window, and in the top one A + d 2^252 = s < n
+rules it out. `test/p256_table.goose` checks the windows' edges.
+
+| op/s | comb | table |
+|---|---:|---:|
+| ECDSA P-256 sign, Apple M1 | 25,275 | 36,505 |
+| ECDSA P-256 sign, Core i7-8700 (clang 17) | 20,110 | 28,839 |
+
+k G alone went from 22.4 to 10.3 us on the M1. A signature (28 us there)
+is now k G, 1/k mod n by Fermat (8.7 us, the generic Montgomery
+multiplication mod n at 22 ns) and the affine conversion's inversion
+(6.2 us, `p256_mul` at 17 ns): the field multiplication sets P-256's
+speed now, and the inversions are item 5 below. Seven-bit windows (as
+nistz256: 37 additions, 150 KiB) would trade six additions for scans
+twice as long, about even by count; not measured.
+
+Source: Gueron and Krasnov, ePrint 2013/816 (OpenSSL's nistz256 table).
+
+### SHA-1, SHA-256 and SHA-512 on AVX2 (`cpu::sha1_blocks_avx2` and kin)
+
+**What.** For x86-64 CPUs without SHA-NI, C kernels in `src/cpu.h`'s
+second tier: the message schedules of eight blocks at once (four for
+SHA-512), each block a lane, transposed in, computed and stored as W + K;
+then each block's rounds in scalar registers, with BMI2's `rorx` and
+`andn` (target attributes under GCC and clang, the intrinsics under
+MSVC). sha1_blocks, sha256_blocks and sha512_blocks hand them their whole
+batches and do the rest as before.
+
+| MB/s, Core i7-8700, clang 17 | Goose | AVX2 kernel | OpenSSL 4.1.0 | ring | Go |
+|---|---:|---:|---:|---:|---:|
+| SHA-1 | 718 | 823 | 1,280 | 551 | 1,258 |
+| SHA-256 | 428 | 482 | 581 | 515 | 508 |
+| SHA-512 | 572 | 726 | 861 | 746 | 758 |
+
+The rounds are what is left: SHA-256's take about 8.4 cycles each where
+their dependency chains allow about 5, the scalar ports being shared;
+OpenSSL's hand-scheduled assembly does about 7.7. One-block kernels with
+the schedule in scalar were slower than the Goose code (its 16-word
+window stays in registers), so the kernels take whole batches only.
+
 ## Planned, in order
 
 1. **What is still behind on x86-64 with clang**: BigInt mul from 4096
@@ -2239,9 +2296,9 @@ has no -std=c++20 for three compiler-process tests; git 2.25 has no
    and SHA-NI for the x86 CPUs that have it.
 2. **P-521's field in unsaturated limbs** (nine of 58 bits, as
    fiat-crypto): its ECDH is the one curve operation behind Rust (0.97).
-3. **Larger fixed-base tables for k G**: signed 6-7-bit windows with one
-   table per window position, no doublings (Gueron and Krasnov, ePrint
-   2013/816; ECCKiila, arXiv 2007.11481).
+3. **Larger fixed-base tables for k G** on the other curves, as P-256's
+   (done in 0.9.5, above; ECCKiila, arXiv 2007.11481), and a faster P-256
+   field multiplication (`p256_mul`, 17 ns on the M1, about 54 cycles).
 4. **BigInt gcd and parsing**: Lehmer for `gcd` as for `modinv`, and
    19-digit chunks per 64-bit word for `parse`.
 5. **Constant-time inversion by divsteps** (Bernstein and Yang, ePrint

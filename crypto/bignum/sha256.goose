@@ -212,19 +212,20 @@ fn sha256_blocks4(st: u32[8]&, data: const u8[:]) {
 }
 
 // The compression function over every 64-byte block of data (a whole
-// number of them), in software. The one place SHA-256's blocks are
-// compressed, so that a version on the CPU's SHA-256 instructions can take
-// its place.
+// number of them). The one place SHA-256's blocks are compressed: on the
+// CPU's SHA-256 instructions where it has them; else the whole batches of
+// eight on AVX2 where it has that, and the rest in software.
 fn sha256_blocks(st: u32[8]&, data: const u8[:]) {
     assert(data.len % 64 == 0);
     if sha256_blocks_hw(st, data) { return; }
+    let rest = data[sha256_avx2(st, data)..];
     if sha_rot_counts() {
-        sha256_blocks1(st, data, SHA256_ROT_MEM);
+        sha256_blocks1(st, rest, SHA256_ROT_MEM);
         return;
     }
-    let n4 = data.len / 256 * 256;
-    if n4 > 0 { sha256_blocks4(st, data[..n4]); }
-    if n4 < data.len { sha256_blocks1(st, data[n4..], sha256_rot()); }
+    let n4 = rest.len / 256 * 256;
+    if n4 > 0 { sha256_blocks4(st, rest[..n4]); }
+    if n4 < rest.len { sha256_blocks1(st, rest[n4..], sha256_rot()); }
 }
 
 // One block (the first 64 bytes of p).
@@ -332,4 +333,12 @@ fn sha256_blocks_hw(st: u32[8]&, p: const u8[:]) -> bool {
     if !cpu::hardware_sha256() || sha256_soft_only { return false; }
     cpu::sha256_blocks(st, p);
     return true;
+}
+
+// The whole batches of eight blocks of p into st on AVX2
+// (cpu::sha256_blocks_avx2: x86-64 without the SHA instructions), and the
+// bytes done: 0 where the CPU has no AVX2, or with sha256_soft_only set.
+fn sha256_avx2(st: u32[8]&, p: const u8[:]) -> i64 {
+    if sha256_soft_only { return 0; }
+    return cpu::sha256_blocks_avx2(st, p);
 }

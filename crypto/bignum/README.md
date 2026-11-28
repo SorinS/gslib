@@ -316,7 +316,7 @@ for many messages. Where the CPU has the AES instructions and a
 carry-less multiply (PMULL, PCLMULQDQ), `cpu::gcm_blocks` encrypts and
 hashes the bulk of a message in one pass, so that the AES unit and the
 multiplier work at once: AES-128-GCM runs at 6.4 GB/s on an Apple M1 and
-6.2 GB/s on a Core i7-8700 (built with GCC). The rest of GHASH (the
+5.5 GB/s on a Core i7-8700 (clang 17). The rest of GHASH (the
 additional data, a last partial block) takes the carry-less multiply too,
 eight blocks to a reduction. Without one it multiplies with integer
 multiplies on operands spread into 4-bit lanes (as in BearSSL's
@@ -444,7 +444,11 @@ reduces by folding at 2^521 instead of Montgomery's steps.
   by scanning every entry.
 - k·G (keys, signatures): a comb with four teeth over 2^d G, 2^2d G and
   2^3d G (d a quarter of the width; `scripts/ec_comb_points.py` computes
-  them), a quarter of the doublings, the table again read by scanning.
+  them), a quarter of the doublings, the table again read by scanning. On
+  P-256, signed 6-bit windows over 43 × 32 precomputed multiples
+  (`p256_table.goose`, 88 KiB, from `scripts/p256_table.py`): 43 additions
+  and no doublings, each window's 32 entries scanned, signing 1.4 times as
+  fast as with the comb.
 - u1·G + u2·Q (verification, public values): the comb interleaved with
   sliding windows over u2, in variable time.
 
@@ -640,6 +644,14 @@ public lengths, for TLS's CBC records (Lucky13), as OpenSSL's
 `hkdf_extract`, `hkdf_expand` and `hkdf` cover HKDF. TLS 1.3's HKDF-Expand-Label is a
 few lines on top of `hkdf_expand` and is not included.
 
+SHA-1, SHA-256 and SHA-512 compress on arm64's SHA instructions (its
+crypto extensions) where the CPU has them. x86-64's (SHA-NI) are not used
+yet: there, a message of eight blocks or more (four for SHA-512) goes
+through the `cpu` module's AVX2 kernels, a batch at a time, the batch's
+message schedules in vector lanes and then each block's rounds with
+BMI2's `rorx` and `andn`. On a Core i7-8700 (clang 17) that made SHA-1
+15% faster, SHA-256 13% and SHA-512 27%.
+
 ### Go's x/crypto extras
 
 - `md4(data)`, `ripemd160(data)`, each also streaming (`_init`,
@@ -706,6 +718,8 @@ instructions:
   and a bad tag still leaves the data zeroed.
 - `cpu::chacha20_blocks` and `cpu::chacha20_poly1305`: see
   ChaCha20-Poly1305 above.
+- `cpu::sha1_blocks_avx2`, `sha256_blocks_avx2` and `sha512_blocks_avx2`:
+  see Hashes above.
 
 `test/hw_paths.goose` checks each against the Goose code on the same
 inputs, forged tags included.
@@ -1153,6 +1167,10 @@ tools/govectors.sh > test/vectors/xcrypto.txt   # regenerate it
   signatures and ciphertexts under the wrong key.
 - `ec_vectors` also reads `ec224.txt`: P-224 the same way, with RFC 6979's
   P-224 signature.
+- `p256_table`: P-256's k·G from its table against the window method's,
+  for scalars at the edges of the signed 6-bit windows (every single bit,
+  every run of ones from bit 0, patterns making each digit ±32 or ±1),
+  around n (the reduction mod n) and at random.
 - `brainpool_vectors`: brainpoolP256r1, P384r1 and P512r1 against
   `brainpool.txt` (`scripts/brainpool_vectors.py`): the ECDH examples of
   RFC 7027 and RFC 6932, multiples of the generator, compressed points,

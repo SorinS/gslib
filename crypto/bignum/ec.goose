@@ -23,7 +23,9 @@
 //   the point;
 // - k * G (keys, signing): a comb with four teeth and the same scanning,
 //   its 15 points precomputed in affine form (scripts/ec_comb_points.py)
-//   and added by the mixed Jacobian formula on the a = -3 curves;
+//   and added by the mixed Jacobian formula on the a = -3 curves; on
+//   P-256, signed 6-bit windows over a table of 43 x 32 precomputed
+//   multiples (p256_table.goose), 43 mixed additions and no doublings;
 // - u1 G + u2 Q (verification, public scalars): the comb interleaved with
 //   a width-5 NAF (sliding windows on the other curves), in variable time.
 // docs/performance.md has the reasons and measurements.
@@ -37,6 +39,7 @@ import crypto.bignum.mont;
 import crypto.bignum.hmac;
 import entropy;
 import crypto.bignum.cpu;
+import crypto.bignum.p256_table;
 
 // The field prime p and group order n with their Montgomery constants, and
 // p - 2, n - 2 for inversion by Fermat. a, b, b3 = 3b, gx and gy are in
@@ -1238,6 +1241,60 @@ fn fx_mul_base_jac<T>(k: const FCurve<T>&, tab: const FPoint<T>[16]&, s: const u
     return fx_from_jac(k, acc);
 }
 
+// s * G from a curve's own precomputed table into q, true; false where it
+// has none. Only P-256 has one: the one curve of its width with its own
+// field code (special).
+fn fx_mul_base_table<T>(k: const FCurve<T>&, c: const Curve&, s: const u32[:], q: FPoint<T>&) -> bool {
+    return false;
+}
+
+fn fx_mul_base_table(k: const FCurve<u64[4]>&, c: const Curve&, s: const u32[:], q: FPoint<u64[4]>&) -> bool {
+    if !k.special { return false; }
+    q = fx_mul_base_p256(k, c.n[..8], s);
+    return true;
+}
+
+// s * G on P-256 from its precomputed table (p256_table.goose): 43 signed
+// 6-bit windows (ec_booth6), each digit's entry |d| 2^(6 w) G found by
+// scanning the window's 32 entries, negated by mask for d < 0, and added
+// by the mixed formula (fx_jmadd): 43 additions and no doublings where
+// the comb takes 64 of each. The time depends on nothing in s. s is taken
+// mod n first (one masked subtraction: s < 2^256 < 2n), and then the
+// addition's exceptions cannot occur: before window w the accumulator is A
+// G with |A| <= 2^(6w - 1), the entry d 2^(6w) G with 1 <= |d| <= 32, and A
+// = +-d 2^(6w) mod n has no solution below the top window, both sides being
+// below n / 2; in the top one A + d 2^252 = s < n rules it out. A digit of
+// 0 keeps the accumulator by selection, and the accumulator at infinity
+// takes the entry (fx_jmadd).
+fn fx_mul_base_p256(k: const FCurve<u64[4]>&, n: const u32[:], s0: const u32[:]) -> FPoint<u64[4]> {
+    assert(s0.len == 8 && n.len == 8);
+    var s: u32[8] = [0; 8];
+    for i in 8 { s[i] = s0[i]; }
+    ct_cond_sub(s[..], 0, n);
+    var zero = k.one;
+    for &x in zero { x = 0; }
+    var acc = fx_jinf(k);
+    for w in 43 {
+        let sign, digit = ec_booth6(s[..], w);
+        var q = FPoint { x: zero, y: zero, z: k.one };
+        let row = P256_G_TABLE[256 * w..256 * w + 256];
+        for j in 32 {
+            let m32: u64 = ct_mask(ct_eq_u32(digit, j as! u32 + 1));
+            let m = m32 | m32 << 32;
+            let e = row[8 * j..8 * j + 8];
+            for t in 4 {
+                q.x[t] |= e[t] & m;
+                q.y[t] |= e[4 + t] & m;
+            }
+        }
+        let ny = fxs(k, zero, q.y);
+        fx_sel(q.y, ny, ct_mask(sign));
+        let sum = fx_jmadd(k, acc, q);
+        fx_select(acc, sum, ct_mask(ct_is_zero_u32(digit) ^ 1));
+    }
+    return fx_from_jac(k, acc);
+}
+
 // 1 if every limb of a is zero, else 0.
 fn fx_is_zero<T>(a: const T&) -> u32 {
     var acc = a[0];
@@ -1345,6 +1402,20 @@ fn ec_booth(s: const u32[:], w: i64) -> u32, u32 {
     }
     let m = 0 - (v >> 5);                              // all ones when negative
     var d = (63 - v) & m | v & (m ^ 0xffffffff);
+    d = (d >> 1) + (d & 1);
+    return m & 1, d;
+}
+
+// ec_booth for 6-bit windows: the seven bits 6w - 1 to 6w + 5 give a sign
+// and a digit in [0, 32]; s = sum over w of +-digit 64^w.
+fn ec_booth6(s: const u32[:], w: i64) -> u32, u32 {
+    var v: u32 = 0;
+    for t in 7 {
+        let i = 6 * w - 1 + t;
+        if i >= 0 && i < 32 * s.len { v |= ec_bit(s, i) << (t as! u32); }
+    }
+    let m = 0 - (v >> 6);                              // all ones when negative
+    var d = (127 - v) & m | v & (m ^ 0xffffffff);
     d = (d >> 1) + (d & 1);
     return m & 1, d;
 }
@@ -1657,6 +1728,8 @@ fn ec_mul_base(c: const Curve&, k: const u32[:]) -> EcPoint {
 
 fn ec_mul_base_at<T>(c: const Curve&, k: const u32[:], z: T) -> EcPoint {
     let fc = fx_curve(c, z);
+    var q = FPoint { x: z, y: z, z: z };
+    if fx_mul_base_table(fc, c, k, q) { return fx_store(c, q); }
     let tab = fx_comb_table(fc, c, z);
     if fc.m3 {
         let qj = fx_mul_base_jac(fc, tab, k);

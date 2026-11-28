@@ -212,19 +212,21 @@ fn sha512_blocks4(st: u64[8]&, data: const u8[:]) {
 }
 
 // The compression function over every 128-byte block of data (a whole
-// number of them), in software; the one place SHA-512's blocks are
-// compressed (for SHA-384 and SHA-512/t as well), so that a version on the
-// CPU's SHA-512 instructions can take its place.
+// number of them); the one place SHA-512's blocks are compressed (for
+// SHA-384 and SHA-512/t as well): on the CPU's SHA-512 instructions where
+// it has them; else the whole batches of four on AVX2 where it has that,
+// and the rest in software.
 fn sha512_blocks(st: u64[8]&, data: const u8[:]) {
     assert(data.len % 128 == 0);
     if sha512_blocks_hw(st, data) { return; }
+    let rest = data[sha512_avx2(st, data)..];
     if sha_rot_counts() {
-        sha512_blocks1(st, data, SHA512_ROT_MEM);
+        sha512_blocks1(st, rest, SHA512_ROT_MEM);
         return;
     }
-    let n4 = data.len / 512 * 512;
-    if n4 > 0 { sha512_blocks4(st, data[..n4]); }
-    if n4 < data.len { sha512_blocks1(st, data[n4..], sha512_rot()); }
+    let n4 = rest.len / 512 * 512;
+    if n4 > 0 { sha512_blocks4(st, rest[..n4]); }
+    if n4 < rest.len { sha512_blocks1(st, rest[n4..], sha512_rot()); }
 }
 
 // One block (the first 128 bytes of p).
@@ -300,4 +302,12 @@ fn sha512_blocks_hw(st: u64[8]&, p: const u8[:]) -> bool {
     if !cpu::hardware_sha512() || sha512_soft_only { return false; }
     cpu::sha512_blocks(st, p);
     return true;
+}
+
+// The whole batches of four blocks of p into st on AVX2
+// (cpu::sha512_blocks_avx2: x86-64 without the SHA-512 instructions), and
+// the bytes done: 0 where the CPU has no AVX2, or with sha512_soft_only set.
+fn sha512_avx2(st: u64[8]&, p: const u8[:]) -> i64 {
+    if sha512_soft_only { return 0; }
+    return cpu::sha512_blocks_avx2(st, p);
 }

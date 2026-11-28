@@ -1,6 +1,7 @@
 // The CPU-instruction paths (AES rounds, carry-less GHASH, the SHA
 // compression functions; cpu::aes_enc, clmul, sha256_blocks and kin) and
-// the C kernels (cpu::gcm_blocks, chacha20_blocks, chacha20_poly1305)
+// the C kernels (cpu::gcm_blocks, chacha20_blocks, chacha20_poly1305,
+// sha256_blocks_avx2 and kin)
 // against the software ones on the same inputs: every AES mode, GCM,
 // ChaCha20(-Poly1305) and SHA-1/256/384/512 at every length to 300, at
 // unaligned offsets, on long random inputs, and streamed in uneven pieces.
@@ -50,11 +51,11 @@ fn copy(x: const u8[:]) -> u8[>..] {
 }
 
 // The lengths: 0 to 300, then long ones around multiples of the
-// eight-block pass.
+// eight-block pass and of the SHA kernels' 512-byte batches.
 fn lengths() -> i64[>..] {
     var out: i64[>..] = [];
     for n in 301 { out.push(n); }
-    for n in [1023, 1024, 1025, 4096 + 15, 65536 + 17] { out.push(n); }
+    for n in [511, 512, 513, 960, 1023, 1024, 1025, 1984, 4096 + 15, 65536 + 17] { out.push(n); }
     return out;
 }
 

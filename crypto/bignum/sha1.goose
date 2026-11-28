@@ -54,15 +54,17 @@ inline fn sha1_maj(a: u32, b: u32&, c: u32, d: u32, e: u32&, kw: u32) {
 inline fn sha1_sched(w0: u32&, w2: u32, w8: u32, w13: u32) { w0 = rotl(w13 ^ w8 ^ w2 ^ w0, 1); }
 
 // The compression function over every 64-byte block of data (a whole
-// number of them); the one place SHA-1's blocks are compressed. The state
-// and a 16-word window of the schedule in locals, all 80 rounds written
-// out (80 being a multiple of both the five names' cycle and the window's
-// 16), so that every name and window word is fixed at each round.
+// number of them); the one place SHA-1's blocks are compressed: on the
+// CPU's SHA-1 instructions where it has them; else the whole batches of
+// eight on AVX2 where it has that, and the rest here. The state and a
+// 16-word window of the schedule in locals, all 80 rounds written out (80
+// being a multiple of both the five names' cycle and the window's 16), so
+// that every name and window word is fixed at each round.
 fn sha1_blocks(st: u32[5]&, data: const u8[:]) {
     assert(data.len % 64 == 0);
     if sha1_blocks_hw(st, data) { return; }
+    var at = sha1_avx2(st, data);
     var h0 = st[0]; var h1 = st[1]; var h2 = st[2]; var h3 = st[3]; var h4 = st[4];
-    var at = 0;
     while at < data.len {
         let p = data[at..at + 64];
         var w0 = sha1_ld32be(p, 0); var w1 = sha1_ld32be(p, 4); var w2 = sha1_ld32be(p, 8); var w3 = sha1_ld32be(p, 12);
@@ -216,4 +218,12 @@ fn sha1_blocks_hw(st: u32[5]&, p: const u8[:]) -> bool {
     if !cpu::hardware_sha1() || sha1_soft_only { return false; }
     cpu::sha1_blocks(st, p);
     return true;
+}
+
+// The whole batches of eight blocks of p into st on AVX2
+// (cpu::sha1_blocks_avx2: x86-64 without the SHA instructions), and the
+// bytes done: 0 where the CPU has no AVX2, or with sha1_soft_only set.
+fn sha1_avx2(st: u32[5]&, p: const u8[:]) -> i64 {
+    if sha1_soft_only { return 0; }
+    return cpu::sha1_blocks_avx2(st, p);
 }

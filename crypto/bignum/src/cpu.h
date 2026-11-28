@@ -2156,4 +2156,339 @@ lengths:
 #endif
 }
 
+/* ---------------------------------------------------------------------
+   SHA-1, SHA-256 and SHA-512 on AVX2 and BMI2, for the x86-64 CPUs
+   without SHA instructions (gslc_cpu_crypto() reports none on x86-64):
+   the message schedules of eight blocks at once (four for SHA-512), a
+   block to each lane, stored as W[t] + K[t]; then each block's rounds in
+   the scalar registers, rotating with rorx and taking Ch's ~e & g with
+   andn, neither of which baseline x86-64 code (the Goose fallback) has.
+   gslc_sha1_avx2, gslc_sha256_avx2 and gslc_sha512_avx2 do the whole
+   batches of the blocks at p and return the bytes they did (0 where this
+   build or CPU has no such code); the caller does the rest, fewer blocks
+   than a batch, with its own code, which one block at a time is as fast
+   as these rounds without the batch's schedule. */
+
+#if GSLC_CRYPTO_X86
+#define GSLC_SHAX 1
+#include <immintrin.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#define GSLC_SHAX_TARGET
+#define GSLC_ROR32(x, n) _rorx_u32((x), (n))
+#define GSLC_ROR64(x, n) _rorx_u64((x), (n))
+#define GSLC_ANDN32(x, y) _andn_u32((x), (y))
+#define GSLC_ANDN64(x, y) _andn_u64((x), (y))
+#else
+#define GSLC_SHAX_TARGET __attribute__((target("avx2,bmi,bmi2")))
+#define GSLC_ROR32(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
+#define GSLC_ROR64(x, n) (((x) >> (n)) | ((x) << (64 - (n))))
+#define GSLC_ANDN32(x, y) (~(x) & (y))
+#define GSLC_ANDN64(x, y) (~(x) & (y))
+#endif
+
+/* AVX2, BMI1 and BMI2 (CPUID 7: EBX bits 5, 3 and 8), with the OS saving
+   the YMM registers (CPUID 1: ECX bits 27 OSXSAVE and 28 AVX; XCR0 bits 1
+   and 2). */
+GSLC_STATIC int gslc_cpu_shax(void) {
+    static volatile int f;
+    int r = f;
+    if (!r) {
+        uint32_t c1, b7;
+        int os = 0;
+#if defined(_MSC_VER) && !defined(__clang__)
+        int q[4];
+        __cpuid(q, 1);
+        c1 = (uint32_t)q[2];
+        __cpuidex(q, 7, 0);
+        b7 = (uint32_t)q[1];
+        if (((c1 >> 27) & 1) && ((c1 >> 28) & 1)) os = (_xgetbv(0) & 6) == 6;
+#else
+        uint32_t a, b, c, d;
+        __asm__("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(1), "c"(0));
+        c1 = c;
+        __asm__("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(7), "c"(0));
+        b7 = b;
+        if (((c1 >> 27) & 1) && ((c1 >> 28) & 1)) {
+            uint32_t lo, hi;
+            __asm__("xgetbv" : "=a"(lo), "=d"(hi) : "c"(0));
+            os = (lo & 6) == 6;
+            (void)hi;
+        }
+#endif
+        r = os && ((b7 >> 5) & 1) && ((b7 >> 3) & 1) && ((b7 >> 8) & 1) ? 1 : 2;
+        f = r;
+    }
+    return r == 1;
+}
+
+#define GSLC_LDV(p) _mm256_loadu_si256((const __m256i *)(const void *)(p))
+#define GSLC_STV(p, v) _mm256_storeu_si256((__m256i *)(void *)(p), (v))
+
+/* Eight rows of eight 32-bit words, transposed: o<i> gets word i of each
+   row r0 to r7. */
+#define GSLC_T8X8(r0, r1, r2, r3, r4, r5, r6, r7, o0, o1, o2, o3, o4, o5, o6, o7)      \
+    {                                                                                  \
+        __m256i t0_ = _mm256_unpacklo_epi32(r0, r1), t1_ = _mm256_unpackhi_epi32(r0, r1); \
+        __m256i t2_ = _mm256_unpacklo_epi32(r2, r3), t3_ = _mm256_unpackhi_epi32(r2, r3); \
+        __m256i t4_ = _mm256_unpacklo_epi32(r4, r5), t5_ = _mm256_unpackhi_epi32(r4, r5); \
+        __m256i t6_ = _mm256_unpacklo_epi32(r6, r7), t7_ = _mm256_unpackhi_epi32(r6, r7); \
+        __m256i u0_ = _mm256_unpacklo_epi64(t0_, t2_), u1_ = _mm256_unpackhi_epi64(t0_, t2_); \
+        __m256i u2_ = _mm256_unpacklo_epi64(t1_, t3_), u3_ = _mm256_unpackhi_epi64(t1_, t3_); \
+        __m256i u4_ = _mm256_unpacklo_epi64(t4_, t6_), u5_ = _mm256_unpackhi_epi64(t4_, t6_); \
+        __m256i u6_ = _mm256_unpacklo_epi64(t5_, t7_), u7_ = _mm256_unpackhi_epi64(t5_, t7_); \
+        o0 = _mm256_permute2x128_si256(u0_, u4_, 0x20);                                \
+        o1 = _mm256_permute2x128_si256(u1_, u5_, 0x20);                                \
+        o2 = _mm256_permute2x128_si256(u2_, u6_, 0x20);                                \
+        o3 = _mm256_permute2x128_si256(u3_, u7_, 0x20);                                \
+        o4 = _mm256_permute2x128_si256(u0_, u4_, 0x31);                                \
+        o5 = _mm256_permute2x128_si256(u1_, u5_, 0x31);                                \
+        o6 = _mm256_permute2x128_si256(u2_, u6_, 0x31);                                \
+        o7 = _mm256_permute2x128_si256(u3_, u7_, 0x31);                                \
+    }
+
+/* Words 0 to 15 of eight 64-byte blocks at p, big-endian, into w[0..16]
+   with block l in lane l. */
+#define GSLC_LOAD8(w, p, bs)                                                           \
+    {                                                                                  \
+        int h_;                                                                        \
+        for (h_ = 0; h_ < 2; h_++) {                                                   \
+            const uint8_t *q_ = (p) + 32 * h_;                                         \
+            __m256i r0_ = _mm256_shuffle_epi8(GSLC_LDV(q_), bs);                       \
+            __m256i r1_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 64), bs);                  \
+            __m256i r2_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 128), bs);                 \
+            __m256i r3_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 192), bs);                 \
+            __m256i r4_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 256), bs);                 \
+            __m256i r5_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 320), bs);                 \
+            __m256i r6_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 384), bs);                 \
+            __m256i r7_ = _mm256_shuffle_epi8(GSLC_LDV(q_ + 448), bs);                 \
+            GSLC_T8X8(r0_, r1_, r2_, r3_, r4_, r5_, r6_, r7_, w[8 * h_], w[8 * h_ + 1],   \
+                      w[8 * h_ + 2], w[8 * h_ + 3], w[8 * h_ + 4], w[8 * h_ + 5],      \
+                      w[8 * h_ + 6], w[8 * h_ + 7])                                    \
+        }                                                                              \
+    }
+
+/* SHA-256. A round, the names rotating, kw = K[t] + W[t]; only d and h
+   change. Maj(a, b, c) = b ^ ((a ^ b) & (b ^ c)), b ^ c being the last
+   round's a ^ b: xbc comes in, xab goes out. What is ready early is added
+   first and Sigma1(e), the last to be ready, last: the new e is then four
+   cycles after e, where d + (t + Sigma1(e)) took six. */
+#define GSLC_S2_BS0(a) (GSLC_ROR32(a, 2) ^ GSLC_ROR32(a, 13) ^ GSLC_ROR32(a, 22))
+#define GSLC_S2_BS1(e) (GSLC_ROR32(e, 6) ^ GSLC_ROR32(e, 11) ^ GSLC_ROR32(e, 25))
+#define GSLC_S2_R(a, b, c, d, e, f, g, h, kw, xab, xbc)                                \
+    {                                                                                  \
+        uint32_t t_ = (h + (kw)) + ((e & f) ^ GSLC_ANDN32(e, g));                      \
+        uint32_t s_ = GSLC_S2_BS1(e);                                                  \
+        xab = a ^ b;                                                                   \
+        h = (t_ + GSLC_S2_BS0(a)) + (b ^ (xab & xbc));                                 \
+        d += t_;                                                                       \
+        d += s_;                                                                       \
+        h += s_;                                                                       \
+    }
+/* Eight rounds, kw of round j at k[j * s]; the names are back after them. */
+#define GSLC_S2_R8(k, s)                                                               \
+    GSLC_S2_R(a, b, c, d, e, f, g, h, (k)[0], x0, x1)                                  \
+    GSLC_S2_R(h, a, b, c, d, e, f, g, (k)[1 * (s)], x1, x0)                            \
+    GSLC_S2_R(g, h, a, b, c, d, e, f, (k)[2 * (s)], x0, x1)                            \
+    GSLC_S2_R(f, g, h, a, b, c, d, e, (k)[3 * (s)], x1, x0)                            \
+    GSLC_S2_R(e, f, g, h, a, b, c, d, (k)[4 * (s)], x0, x1)                            \
+    GSLC_S2_R(d, e, f, g, h, a, b, c, (k)[5 * (s)], x1, x0)                            \
+    GSLC_S2_R(c, d, e, f, g, h, a, b, (k)[6 * (s)], x0, x1)                            \
+    GSLC_S2_R(b, c, d, e, f, g, h, a, (k)[7 * (s)], x1, x0)
+
+/* The 64 rounds of one block from wk (kw of round t at wk[t * s]) into st. */
+#define GSLC_S2_BLOCK(st, wk, s)                                                       \
+    {                                                                                  \
+        uint32_t a = st[0], b = st[1], c = st[2], d = st[3];                           \
+        uint32_t e = st[4], f = st[5], g = st[6], h = st[7];                           \
+        uint32_t x0 = 0, x1 = b ^ c;                                                   \
+        int j_;                                                                        \
+        for (j_ = 0; j_ < 64; j_ += 8) { GSLC_S2_R8((wk) + j_ * (s), s) }              \
+        st[0] += a; st[1] += b; st[2] += c; st[3] += d;                                \
+        st[4] += e; st[5] += f; st[6] += g; st[7] += h;                                \
+    }
+
+GSLC_STATIC GSLC_SHAX_TARGET GSLC_NOINLINE void gslc_sha256_x8(uint32_t *st, const uint8_t *p, gs_i64 nb) {
+    __m256i w[64];
+    uint32_t wk[64 * 8];
+    const __m256i bs = _mm256_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12,
+                                        3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
+    int t, l;
+    for (; nb >= 8; nb -= 8, p += 512) {
+        GSLC_LOAD8(w, p, bs)
+        for (t = 16; t < 64; t++) {
+            __m256i x = w[t - 15], y = w[t - 2];
+            __m256i s0 = _mm256_xor_si256(
+                _mm256_xor_si256(_mm256_or_si256(_mm256_srli_epi32(x, 7), _mm256_slli_epi32(x, 25)),
+                                 _mm256_or_si256(_mm256_srli_epi32(x, 18), _mm256_slli_epi32(x, 14))),
+                _mm256_srli_epi32(x, 3));
+            __m256i s1 = _mm256_xor_si256(
+                _mm256_xor_si256(_mm256_or_si256(_mm256_srli_epi32(y, 17), _mm256_slli_epi32(y, 15)),
+                                 _mm256_or_si256(_mm256_srli_epi32(y, 19), _mm256_slli_epi32(y, 13))),
+                _mm256_srli_epi32(y, 10));
+            w[t] = _mm256_add_epi32(_mm256_add_epi32(s0, w[t - 16]), _mm256_add_epi32(s1, w[t - 7]));
+        }
+        for (t = 0; t < 64; t++)
+            GSLC_STV(wk + 8 * t, _mm256_add_epi32(w[t], _mm256_set1_epi32((int)gslc_sha256_k[t])));
+        for (l = 0; l < 8; l++) { GSLC_S2_BLOCK(st, wk + l, 8) }
+    }
+}
+
+GSLC_STATIC gs_i64 gslc_sha256_avx2(gs_u32 *st, sl_u8 p) {
+    uint32_t h[8];
+    gs_i64 nb = p.len / 64;
+    int i;
+    if (nb < 8 || !gslc_cpu_shax()) return 0;
+    for (i = 0; i < 8; i++) h[i] = st[i];
+    gslc_sha256_x8(h, p.data, nb / 8 * 8);
+    for (i = 0; i < 8; i++) st[i] = h[i];
+    return nb / 8 * 512;
+}
+
+/* SHA-512, the same with 64-bit words, 80 rounds and four blocks a batch. */
+#define GSLC_S5_BS0(a) (GSLC_ROR64(a, 28) ^ GSLC_ROR64(a, 34) ^ GSLC_ROR64(a, 39))
+#define GSLC_S5_BS1(e) (GSLC_ROR64(e, 14) ^ GSLC_ROR64(e, 18) ^ GSLC_ROR64(e, 41))
+#define GSLC_S5_R(a, b, c, d, e, f, g, h, kw, xab, xbc)                                \
+    {                                                                                  \
+        uint64_t t_ = (h + (kw)) + ((e & f) ^ GSLC_ANDN64(e, g));                      \
+        uint64_t s_ = GSLC_S5_BS1(e);                                                  \
+        xab = a ^ b;                                                                   \
+        h = (t_ + GSLC_S5_BS0(a)) + (b ^ (xab & xbc));                                 \
+        d += t_;                                                                       \
+        d += s_;                                                                       \
+        h += s_;                                                                       \
+    }
+#define GSLC_S5_R8(k, s)                                                               \
+    GSLC_S5_R(a, b, c, d, e, f, g, h, (k)[0], x0, x1)                                  \
+    GSLC_S5_R(h, a, b, c, d, e, f, g, (k)[1 * (s)], x1, x0)                            \
+    GSLC_S5_R(g, h, a, b, c, d, e, f, (k)[2 * (s)], x0, x1)                            \
+    GSLC_S5_R(f, g, h, a, b, c, d, e, (k)[3 * (s)], x1, x0)                            \
+    GSLC_S5_R(e, f, g, h, a, b, c, d, (k)[4 * (s)], x0, x1)                            \
+    GSLC_S5_R(d, e, f, g, h, a, b, c, (k)[5 * (s)], x1, x0)                            \
+    GSLC_S5_R(c, d, e, f, g, h, a, b, (k)[6 * (s)], x0, x1)                            \
+    GSLC_S5_R(b, c, d, e, f, g, h, a, (k)[7 * (s)], x1, x0)
+#define GSLC_S5_BLOCK(st, wk, s)                                                       \
+    {                                                                                  \
+        uint64_t a = st[0], b = st[1], c = st[2], d = st[3];                           \
+        uint64_t e = st[4], f = st[5], g = st[6], h = st[7];                           \
+        uint64_t x0 = 0, x1 = b ^ c;                                                   \
+        int j_;                                                                        \
+        for (j_ = 0; j_ < 80; j_ += 8) { GSLC_S5_R8((wk) + j_ * (s), s) }              \
+        st[0] += a; st[1] += b; st[2] += c; st[3] += d;                                \
+        st[4] += e; st[5] += f; st[6] += g; st[7] += h;                                \
+    }
+
+#define GSLC_ROTV64(x, n) _mm256_or_si256(_mm256_srli_epi64((x), (n)), _mm256_slli_epi64((x), 64 - (n)))
+
+GSLC_STATIC GSLC_SHAX_TARGET GSLC_NOINLINE void gslc_sha512_x4(uint64_t *st, const uint8_t *p, gs_i64 nb) {
+    __m256i w[80];
+    uint64_t wk[80 * 4];
+    const __m256i bs = _mm256_setr_epi8(7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8,
+                                        7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8);
+    int t, l, g;
+    for (; nb >= 4; nb -= 4, p += 512) {
+        /* Words 4g to 4g + 3 of the four blocks, transposed. */
+        for (g = 0; g < 4; g++) {
+            __m256i r0 = _mm256_shuffle_epi8(GSLC_LDV(p + 32 * g), bs);
+            __m256i r1 = _mm256_shuffle_epi8(GSLC_LDV(p + 128 + 32 * g), bs);
+            __m256i r2 = _mm256_shuffle_epi8(GSLC_LDV(p + 256 + 32 * g), bs);
+            __m256i r3 = _mm256_shuffle_epi8(GSLC_LDV(p + 384 + 32 * g), bs);
+            __m256i t0 = _mm256_unpacklo_epi64(r0, r1), t1 = _mm256_unpackhi_epi64(r0, r1);
+            __m256i t2 = _mm256_unpacklo_epi64(r2, r3), t3 = _mm256_unpackhi_epi64(r2, r3);
+            w[4 * g] = _mm256_permute2x128_si256(t0, t2, 0x20);
+            w[4 * g + 1] = _mm256_permute2x128_si256(t1, t3, 0x20);
+            w[4 * g + 2] = _mm256_permute2x128_si256(t0, t2, 0x31);
+            w[4 * g + 3] = _mm256_permute2x128_si256(t1, t3, 0x31);
+        }
+        for (t = 16; t < 80; t++) {
+            __m256i x = w[t - 15], y = w[t - 2];
+            __m256i s0 = _mm256_xor_si256(_mm256_xor_si256(GSLC_ROTV64(x, 1), GSLC_ROTV64(x, 8)),
+                                          _mm256_srli_epi64(x, 7));
+            __m256i s1 = _mm256_xor_si256(_mm256_xor_si256(GSLC_ROTV64(y, 19), GSLC_ROTV64(y, 61)),
+                                          _mm256_srli_epi64(y, 6));
+            w[t] = _mm256_add_epi64(_mm256_add_epi64(s0, w[t - 16]), _mm256_add_epi64(s1, w[t - 7]));
+        }
+        for (t = 0; t < 80; t++)
+            GSLC_STV(wk + 4 * t, _mm256_add_epi64(w[t], _mm256_set1_epi64x((long long)gslc_sha512_k[t])));
+        for (l = 0; l < 4; l++) { GSLC_S5_BLOCK(st, wk + l, 4) }
+    }
+}
+
+GSLC_STATIC gs_i64 gslc_sha512_avx2(gs_u64 *st, sl_u8 p) {
+    uint64_t h[8];
+    gs_i64 nb = p.len / 128;
+    int i;
+    if (nb < 4 || !gslc_cpu_shax()) return 0;
+    for (i = 0; i < 8; i++) h[i] = st[i];
+    gslc_sha512_x4(h, p.data, nb / 4 * 4);
+    for (i = 0; i < 8; i++) st[i] = h[i];
+    return nb / 4 * 512;
+}
+
+/* SHA-1: e += rotl(a, 5) + F(b, c, d) + kw and b = rotl(b, 30), the names
+   rotating; after five rounds they are back. rotl(a, 5) is added last, a
+   being the last round's result. Maj's two terms have no bit in common,
+   so they are added. */
+#define GSLC_ROL32(x, n) GSLC_ROR32(x, 32 - (n))
+#define GSLC_S1_CH(b, c, d) ((b & c) ^ GSLC_ANDN32(b, d))
+#define GSLC_S1_PAR(b, c, d) (b ^ c ^ d)
+#define GSLC_S1_MAJ(b, c, d) ((b & c) + (d & (b ^ c)))
+#define GSLC_S1_R(F, a, b, c, d, e, kw)                                                \
+    {                                                                                  \
+        e += (kw) + F(b, c, d);                                                        \
+        e += GSLC_ROL32(a, 5);                                                         \
+        b = GSLC_ROL32(b, 30);                                                         \
+    }
+#define GSLC_S1_R5(F, k, s)                                                            \
+    GSLC_S1_R(F, a, b, c, d, e, (k)[0])                                                \
+    GSLC_S1_R(F, e, a, b, c, d, (k)[1 * (s)])                                          \
+    GSLC_S1_R(F, d, e, a, b, c, (k)[2 * (s)])                                          \
+    GSLC_S1_R(F, c, d, e, a, b, (k)[3 * (s)])                                          \
+    GSLC_S1_R(F, b, c, d, e, a, (k)[4 * (s)])
+#define GSLC_S1_BLOCK(st, wk, s)                                                       \
+    {                                                                                  \
+        uint32_t a = st[0], b = st[1], c = st[2], d = st[3], e = st[4];                \
+        int j_;                                                                        \
+        for (j_ = 0; j_ < 20; j_ += 5) { GSLC_S1_R5(GSLC_S1_CH, (wk) + j_ * (s), s) }  \
+        for (; j_ < 40; j_ += 5) { GSLC_S1_R5(GSLC_S1_PAR, (wk) + j_ * (s), s) }       \
+        for (; j_ < 60; j_ += 5) { GSLC_S1_R5(GSLC_S1_MAJ, (wk) + j_ * (s), s) }       \
+        for (; j_ < 80; j_ += 5) { GSLC_S1_R5(GSLC_S1_PAR, (wk) + j_ * (s), s) }       \
+        st[0] += a; st[1] += b; st[2] += c; st[3] += d; st[4] += e;                    \
+    }
+#define GSLC_S1_K(t) ((t) < 20 ? 0x5a827999u : (t) < 40 ? 0x6ed9eba1u : (t) < 60 ? 0x8f1bbcdcu : 0xca62c1d6u)
+
+GSLC_STATIC GSLC_SHAX_TARGET GSLC_NOINLINE void gslc_sha1_x8(uint32_t *st, const uint8_t *p, gs_i64 nb) {
+    __m256i w[80];
+    uint32_t wk[80 * 8];
+    const __m256i bs = _mm256_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12,
+                                        3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
+    int t, l;
+    for (; nb >= 8; nb -= 8, p += 512) {
+        GSLC_LOAD8(w, p, bs)
+        for (t = 16; t < 80; t++) {
+            __m256i x = _mm256_xor_si256(_mm256_xor_si256(w[t - 3], w[t - 8]),
+                                         _mm256_xor_si256(w[t - 14], w[t - 16]));
+            w[t] = _mm256_or_si256(_mm256_slli_epi32(x, 1), _mm256_srli_epi32(x, 31));
+        }
+        for (t = 0; t < 80; t++)
+            GSLC_STV(wk + 8 * t, _mm256_add_epi32(w[t], _mm256_set1_epi32((int)GSLC_S1_K(t))));
+        for (l = 0; l < 8; l++) { GSLC_S1_BLOCK(st, wk + l, 8) }
+    }
+}
+
+GSLC_STATIC gs_i64 gslc_sha1_avx2(gs_u32 *st, sl_u8 p) {
+    uint32_t h[5];
+    gs_i64 nb = p.len / 64;
+    int i;
+    if (nb < 8 || !gslc_cpu_shax()) return 0;
+    for (i = 0; i < 5; i++) h[i] = st[i];
+    gslc_sha1_x8(h, p.data, nb / 8 * 8);
+    for (i = 0; i < 5; i++) st[i] = h[i];
+    return nb / 8 * 512;
+}
+#else
+GSLC_STATIC gs_i64 gslc_sha1_avx2(gs_u32 *st, sl_u8 p) { (void)st; (void)p; return 0; }
+GSLC_STATIC gs_i64 gslc_sha256_avx2(gs_u32 *st, sl_u8 p) { (void)st; (void)p; return 0; }
+GSLC_STATIC gs_i64 gslc_sha512_avx2(gs_u64 *st, sl_u8 p) { (void)st; (void)p; return 0; }
+#endif
+
 #endif
