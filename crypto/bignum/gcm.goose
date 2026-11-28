@@ -320,6 +320,21 @@ let GCM_MAX: i64 = 68719476704;
 // point below checks.
 fn gcm_fits(n: i64) -> bool { n >= 0 && n <= GCM_MAX }
 
+// The bulk of data in one pass where the CPU has AES and carry-less
+// multiply instructions: cpu::gcm_blocks (a C kernel) encrypts or decrypts
+// every whole block of data in place from counter block cb and folds the
+// ciphertext into y1:y0, cb and y1:y0 then standing after them. Returns
+// how much it did: 0 without the kernel (TinyCC, the bitsliced AES, the
+// table-free GHASH), the callers then doing all of it.
+fn gcm_bulk(g: const AesGcm&, cb: u8[16]&, y1: u64&, y0: u64&, data: u8[:], decrypt: bool) -> i64 {
+    if !g.hw || !g.aes.hw { return 0; }
+    var y: u64[2] = [y0, y1];
+    let n = cpu::gcm_blocks(g.aes.ek, g.aes.rounds, cb, g.hp, y, data, decrypt);
+    y0 = y[0];
+    y1 = y[1];
+    return n;
+}
+
 // Encrypts data in place and returns the 16-byte tag. A nonce must never
 // repeat under one key; 12 bytes is the standard size. Data longer than
 // GCM_MAX aborts, as in Go.
@@ -328,14 +343,21 @@ fn gcm_encrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[
     let j0 = gcm_j0(g, nonce);
     var cb = j0;
     ctr_increment(cb, true);
-    aes_ctr_xor(g.aes, cb, data, true);
-    return gcm_tag(g, j0, aad, data);
+    var y1: u64 = 0;
+    var y0: u64 = 0;
+    gcm_ghash(g, y1, y0, aad);
+    let done = gcm_bulk(g, cb, y1, y0, data, false);
+    aes_ctr_xor(g.aes, cb, data[done..], true);
+    gcm_ghash(g, y1, y0, data[done..]);
+    return gcm_finish(g, j0, y1, y0, aad.len, data.len);
 }
 
 // Checks the tag, then decrypts data in place; returns false, with data
 // zeroed, when the tag does not match (a tag of another length never
 // does), data is longer than GCM_MAX or the nonce is empty. The
-// comparison is constant time.
+// comparison is constant time. With the one-pass kernel the bulk is
+// decrypted as it is hashed, before the check: a mismatch zeroes it then
+// as well, so unchecked plaintext never reaches the caller.
 fn gcm_decrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[:],
                tag: const u8[:]) -> bool {
     if nonce.len == 0 || !gcm_fits(data.len) {
@@ -343,6 +365,22 @@ fn gcm_decrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[
         return false;
     }
     let j0 = gcm_j0(g, nonce);
+    if g.hw && g.aes.hw {
+        var cb = j0;
+        ctr_increment(cb, true);
+        var y1: u64 = 0;
+        var y0: u64 = 0;
+        gcm_ghash(g, y1, y0, aad);
+        let done = gcm_bulk(g, cb, y1, y0, data, true);
+        gcm_ghash(g, y1, y0, data[done..]);
+        let want = gcm_finish(g, j0, y1, y0, aad.len, data.len);
+        if tag.len != 16 || ct_eq_bytes(want, tag) == 0 {
+            for &x in data { x = 0; }
+            return false;
+        }
+        aes_ctr_xor(g.aes, cb, data[done..], true);
+        return true;
+    }
     let want = gcm_tag(g, j0, aad, data);
     if tag.len != 16 || ct_eq_bytes(want, tag) == 0 {
         for &x in data { x = 0; }

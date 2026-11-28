@@ -114,9 +114,10 @@ fn chacha20_blocks4(s: const u32[16]&, counter: u32, ks: u32[64]&) {
 }
 
 // data ^= the keystream starting at block `counter` (RFC 8439 §2.4).
-// Aborts, before touching data, if the counter would wrap. Four blocks per
-// pass, XORed in 8-byte words; a last pass of fewer uses only what it
-// needs.
+// Aborts, before touching data, if the counter would wrap. The bulk in
+// cpu::chacha20_blocks (eight blocks at once in AVX2, four in NEON) where
+// it has code for the CPU; then four blocks per pass, XORed in 8-byte
+// words, a last pass of fewer using only what it needs.
 fn chacha20_xor(key: const u8[:], counter: u32, nonce: const u8[:], data: u8[:]) {
     assert(key.len == 32 && nonce.len == 12);
     assert(chacha20_fits(counter, data.len));
@@ -125,8 +126,9 @@ fn chacha20_xor(key: const u8[:], counter: u32, nonce: const u8[:], data: u8[:])
     for i in 8 { s[4 + i] = le32_at(key, 4 * i); }
     for i in 3 { s[13 + i] = le32_at(nonce, 4 * i); }
     var ks: u32[64] = [0; 64];
-    var ctr = counter;
-    var off = 0;
+    let done = cpu::chacha20_blocks(key, counter, nonce, data);
+    var ctr = counter + (done / 64) as! u32;
+    var off = done;
     while data.len - off >= 256 {
         chacha20_blocks4(s, ctr, ks);
         let d = data[off..off + 256];
@@ -320,6 +322,9 @@ fn aead_mac(otk: const u8[:], aad: const u8[:], ct: const u8[:]) -> u8[16] {
 // Data longer than CHACHA20_POLY1305_MAX aborts, as in Go.
 fn chacha20_poly1305_encrypt(key: const u8[:], nonce: const u8[:], aad: const u8[:], data: u8[:]) -> u8[16] {
     assert(data.len <= CHACHA20_POLY1305_MAX);
+    assert(key.len == 32 && nonce.len == 12);
+    var tag: u8[16] = [0; 16];
+    if cpu::chacha20_poly1305(key, nonce, aad, data, tag, false) { return tag; }
     let otk = chacha20_block(key, 0, nonce);
     chacha20_xor(key, 1, nonce, data);
     return aead_mac(otk[..32], aad, data);
@@ -327,12 +332,23 @@ fn chacha20_poly1305_encrypt(key: const u8[:], nonce: const u8[:], aad: const u8
 
 // Checks the tag in constant time, then decrypts in place; false, with
 // data zeroed, on a mismatch (a tag of another length never matches) or
-// for data longer than CHACHA20_POLY1305_MAX.
+// for data longer than CHACHA20_POLY1305_MAX. With the one-call kernel
+// the data is decrypted as it is hashed, before the check: a mismatch
+// zeroes it then as well, so unchecked plaintext never reaches the
+// caller.
 fn chacha20_poly1305_decrypt(key: const u8[:], nonce: const u8[:], aad: const u8[:], data: u8[:],
                              tag: const u8[:]) -> bool {
     if key.len != 32 || nonce.len != 12 || data.len > CHACHA20_POLY1305_MAX {
         for &x in data { x = 0; }
         return false;
+    }
+    var got: u8[16] = [0; 16];
+    if cpu::chacha20_poly1305(key, nonce, aad, data, got, true) {
+        if tag.len != 16 || ct_eq_bytes(got, tag) == 0 {
+            for &x in data { x = 0; }
+            return false;
+        }
+        return true;
     }
     let otk = chacha20_block(key, 0, nonce);
     let want = aead_mac(otk[..32], aad, data);

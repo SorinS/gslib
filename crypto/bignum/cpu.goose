@@ -118,3 +118,50 @@ fn sub_borrow(a: u64, b: u64, c: u64) -> u64, u64 {
     let d = cpu_detail::sub_borrow(a, b, c, k);
     return d, k;
 }
+
+// The second tier: whole algorithms in C (src/cpu.h's second half), where
+// single instructions called from Goose cannot keep the registers and
+// units busy enough. These stay when std gains the instructions.
+
+// AES-GCM's bulk in one pass: AES-CTR and GHASH interleaved, so that the
+// CPU's AES unit and its multiplier work at once. Over every whole 16-byte
+// block of data, in place, from counter block ctr (updated past the last
+// block done), with rk the expanded key (Aes.ek), hp the hash key's powers
+// H to H^8 and y the hash state as gcm.goose keeps them (y updated).
+// Encryption hashes what it writes, decryption what it reads. Returns the
+// bytes done: all but a last partial block, or 0 where this build or CPU
+// has no such code (TinyCC, a CPU without AES or carry-less multiply), the
+// caller then taking its own.
+extern fn cpu_detail::gcm_blocks(rk: const u64&, rounds: i64, ctr: u8&, hp: const u64&, y: u64&, data: u8[:],
+                                 decrypt: i64) -> i64 = "gslc_gcm_blocks";
+fn gcm_blocks(rk: const u64[2][15]&, rounds: i64, ctr: u8[16]&, hp: const u64[24]&, y: u64[2]&, data: u8[:],
+              decrypt: bool) -> i64 {
+    return cpu_detail::gcm_blocks(rk[0][0], rounds, ctr[0], hp[0], y[0], data, if decrypt { 1 } else { 0 });
+}
+
+// ChaCha20's keystream XORed into data in place, from block `counter`,
+// many blocks at once (eight in AVX2 registers, four in NEON): over the
+// whole batches of data (512 or 256 bytes). Returns the bytes done, or 0
+// where this build or CPU has no such code (TinyCC, x86 without AVX2), the
+// caller doing the rest from block counter + done / 64. key is 32 bytes,
+// nonce 12; the caller has checked that the counter does not wrap.
+extern fn cpu_detail::chacha20_blocks(key: const u8&, counter: u32, nonce: const u8&, data: u8[:]) -> i64
+    = "gslc_chacha20_blocks";
+fn chacha20_blocks(key: const u8[:], counter: u32, nonce: const u8[:], data: u8[:]) -> i64 {
+    assert(key.len == 32 && nonce.len == 12);
+    return cpu_detail::chacha20_blocks(key[0], counter, nonce[0], data);
+}
+
+// ChaCha20-Poly1305 (RFC 8439 2.8) in one call: data encrypted (decrypt
+// false) or decrypted in place and the tag computed over the ciphertext,
+// ChaCha20 and Poly1305 in one pass where that is faster. On decryption
+// the tag is of the ciphertext given, for the caller to compare (and to
+// zero data on a mismatch). False where this build has no such code
+// (TinyCC: no 128-bit products), the caller then doing all of it.
+extern fn cpu_detail::chacha20_poly1305(key: const u8&, nonce: const u8&, aad: const u8[:], data: u8[:], tag: u8&,
+                                        decrypt: i64) -> i64 = "gslc_chacha20_poly1305";
+fn chacha20_poly1305(key: const u8[:], nonce: const u8[:], aad: const u8[:], data: u8[:], tag: u8[16]&,
+                     decrypt: bool) -> bool {
+    assert(key.len == 32 && nonce.len == 12);
+    return cpu_detail::chacha20_poly1305(key[0], nonce[0], aad, data, tag[0], if decrypt { 1 } else { 0 }) == 16;
+}

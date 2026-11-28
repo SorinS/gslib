@@ -35,12 +35,27 @@ import entropy;
 // Little-endian limbs, normalized: n, p and q have no zero top limb, and
 // each exponent and qinv is padded to its modulus' width (d to n's, dp and
 // qinv to p's, dq to q's), so lengths say nothing more than the key size.
-struct RsaPublicKey { n: u32[..256], e: u32[..256] }
+// r2 (and r2p, r2q) are R^2 mod n (mod p, mod q), the Montgomery
+// constants every operation needs, kept by the functions here that make
+// keys; a key made another way, with them empty, has them computed per
+// operation instead (r2_of).
+struct RsaPublicKey { n: u32[..256], e: u32[..256], r2: u32[..256] = [] }
 
 struct RsaPrivateKey {
     n: u32[..256], e: u32[..256], d: u32[..256],
     p: u32[..128], q: u32[..128], dp: u32[..128], dq: u32[..128], qinv: u32[..128],
+    r2: u32[..256] = [], r2p: u32[..128] = [], r2q: u32[..128] = [],
 }
+
+// r = R^2 mod m: the key's cached copy when it has one for m, else computed.
+fn r2_of(r: u32[:], cached: const u32[:], m: const u32[:]) {
+    if cached.len == m.len {
+        for i in m.len { r[i] = cached[i]; }
+    } else {
+        mont_r2(r, m);
+    }
+}
+
 
 // dst = the limbs of v >= 0, exactly w of them.
 fn set_limbs<A>(dst: A&, v, w: i64) {
@@ -69,6 +84,12 @@ fn rsa_public(key) -> RsaPublicKey {
     var r = RsaPublicKey { n: [], e: [] };
     for x in key.n { r.n.push(x); }
     for x in key.e { r.e.push(x); }
+    if key.r2.len == key.n.len {
+        for x in key.r2 { r.r2.push(x); }
+    } else {
+        r.r2.resize(r.n.len, 0);
+        mont_r2(r.r2[..], r.n[..]);
+    }
     return r;
 }
 
@@ -84,6 +105,8 @@ fn rsa_public_from(n, e) -> RsaPublicKey, bool {
     }
     set_limbs(r.n, n, n.mag.len);
     set_limbs(r.e, e, e.mag.len);
+    r.r2.resize(r.n.len, 0);
+    mont_r2(r.r2[..], r.n[..]);
     return r, true;
 }
 
@@ -249,6 +272,10 @@ fn rsa_key_from_limbs(n: const u32[:], e: const u32[:], d: const u32[:], p: cons
     for v in dp { k.dp.push(v); }
     for v in dq { k.dq.push(v); }
     for v in qinv { k.qinv.push(v); }
+    for v in pub.r2 { k.r2.push(v); }
+    for v in r2p { k.r2p.push(v); }
+    k.r2q.resize(ql, 0);
+    mont_r2(k.r2q[..], qn);
 
     // A pairwise consistency test: numbers that pass every check above
     // with a q (or p) that is not prime give a CRT that is wrong, which
@@ -510,9 +537,9 @@ fn rsa_private_checked(key, out: u32[:], c: const u32[:]) -> u32 {
     var r2n = zero_limbs(nl);
     var r2p = zero_limbs(pl);
     var r2q = zero_limbs(ql);
-    mont_r2(r2n, n);
-    mont_r2(r2p, p);
-    mont_r2(r2q, q);
+    r2_of(r2n, key.r2[..], n);
+    r2_of(r2p, key.r2p[..], p);
+    r2_of(r2q, key.r2q[..], q);
     var tn = zero_limbs(nl + 2);
     var tp = zero_limbs(pl + 2);
 
@@ -591,7 +618,7 @@ fn rsa_public_op_ct(key, x: const u8[:]) -> u8[>..], bool {
     let n = key.n[..];
     if ct_lt(c, n) == 0 { return out, false; }
     var r2n = zero_limbs(nl);
-    mont_r2(r2n, n);
+    r2_of(r2n, key.r2[..], n);
     var m = zero_limbs(nl);
     mont_modexp_public(m, c, key.e[..], n, mont_m0i(n[0]), r2n);
     out.resize(x.len, 0);

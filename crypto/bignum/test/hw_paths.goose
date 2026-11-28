@@ -1,8 +1,10 @@
 // The CPU-instruction paths (AES rounds, carry-less GHASH, the SHA
-// compression functions; cpu::aes_enc, clmul, sha256_blocks and kin)
-// against the software ones on the same inputs: every AES mode, GCM and
-// SHA-1/256/384/512 at every length to 300, at unaligned offsets, on long
-// random inputs, and streamed in uneven pieces. Where the CPU has none of
+// compression functions; cpu::aes_enc, clmul, sha256_blocks and kin) and
+// the C kernels (cpu::gcm_blocks, chacha20_blocks, chacha20_poly1305)
+// against the software ones on the same inputs: every AES mode, GCM,
+// ChaCha20(-Poly1305) and SHA-1/256/384/512 at every length to 300, at
+// unaligned offsets, on long random inputs, and streamed in uneven pieces.
+// Forged tags must leave decrypted data all zeros. Where the CPU has none of
 // the instructions, both sides are the software path and agree trivially;
 // the published vectors (aes_vectors, modes_vectors, gcm_vectors,
 // hash_vectors) run on both paths themselves.
@@ -15,6 +17,7 @@ import gslib.crypto.bignum.modes;
 import gslib.crypto.bignum.sha1;
 import gslib.crypto.bignum.sha256;
 import gslib.crypto.bignum.sha512;
+import gslib.crypto.bignum.chacha20;
 import gslib.crypto.bignum.cpu;
 
 var failures = 0;
@@ -130,6 +133,14 @@ fn gcm() {
             let tx = bignum::gcm_encrypt(g, nonce, aad, x);
             let ty = bignum::gcm_encrypt(s, nonce, aad, y);
             check("gcm", x == y && tx == ty);
+            // A forged tag: the one-pass kernel decrypts before the check,
+            // so the refusal must leave nothing but zeros.
+            var forged = copy(x);
+            var bad_tag = ty;
+            bad_tag[n % 16] ^= 1;
+            var zeros: u8[>..] = [];
+            zeros.resize(n, 0);
+            check("gcm forged", !bignum::gcm_decrypt(g, nonce, aad, forged, bad_tag) && forged == zeros);
             check("gcm open", bignum::gcm_decrypt(g, nonce, aad, x, ty) && x == pt);
         }
     }
@@ -195,10 +206,58 @@ fn sha() {
     }
 }
 
+// ChaCha20-Poly1305 through the kernels (cpu::chacha20_poly1305, and
+// cpu::chacha20_blocks under chacha20_xor) against a reference built from
+// the one-block function and the Goose Poly1305: every length to 300 and
+// some past the kernels' batches (256 and 512 bytes), then opened, and
+// opened with a forged tag, which must leave only zeros.
+fn chacha() {
+    for n in lengths() {
+        let key = rnd_bytes(32);
+        let nonce = rnd_bytes(12);
+        let aad = rnd_bytes((n * 5) % 70);
+        let pt = rnd_bytes(n);
+        var want = copy(pt);
+        var off = 0;
+        var ctr: u32 = 1;
+        while off < n {
+            let ks = bignum::chacha20_block(key, ctr, nonce);
+            for i in ::min(64, n - off) { want[off + i] ^= ks[i]; }
+            off += 64;
+            ctr += 1;
+        }
+        let otk = bignum::chacha20_block(key, 0, nonce);
+        let want_tag = bignum::aead_mac(otk[..32], aad, want);
+        var x = copy(pt);
+        let tag = bignum::chacha20_poly1305_encrypt(key, nonce, aad, x);
+        check("chacha20-poly1305", x == want && tag == want_tag);
+        var forged = copy(x);
+        var bad_tag = tag;
+        bad_tag[n % 16] ^= 0x80;
+        var zeros: u8[>..] = [];
+        zeros.resize(n, 0);
+        check("chacha20-poly1305 forged", !bignum::chacha20_poly1305_decrypt(key, nonce, aad, forged, bad_tag) && forged == zeros);
+        check("chacha20-poly1305 open", bignum::chacha20_poly1305_decrypt(key, nonce, aad, x, tag) && x == pt);
+        var y = copy(pt);
+        bignum::chacha20_xor(key, 7, nonce, y);
+        var z = copy(pt);
+        off = 0;
+        ctr = 7;
+        while off < n {
+            let ks = bignum::chacha20_block(key, ctr, nonce);
+            for i in ::min(64, n - off) { z[off + i] ^= ks[i]; }
+            off += 64;
+            ctr += 1;
+        }
+        check("chacha20", y == z);
+    }
+}
+
 fn main() {
     aes();
     gcm();
     sha();
+    chacha();
     print("hw paths: ", checks, " checks, ", failures, " failed");
     assert(failures == 0);
 }
