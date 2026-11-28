@@ -736,75 +736,75 @@ and prints this table afresh.
 
 | Operation | Goose | OpenSSL 4.1.0 | Goose / OpenSSL |
 |---|---:|---:|---:|
-| md5 | 667.0 MB/s | 679.0 MB/s | 0.98 |
-| sha1 | 2,197.9 MB/s | 2,315.0 MB/s | 0.95 |
-| sha256 | 2,108.8 MB/s | 2,343.6 MB/s | 0.90 |
-| sha512 | 1,386.1 MB/s | 1,369.7 MB/s | 1.01 |
-| sha3-256 | 601.3 MB/s | 853.6 MB/s | 0.70 |
-| blake2b512 | 996.5 MB/s | 687.7 MB/s | 1.45 |
-| blake2s256 | 597.2 MB/s | 413.3 MB/s | 1.44 |
-| hmac-sha256 | 2,070.9 MB/s | 2,342.8 MB/s | 0.88 |
-| aes-128-gcm | 6,449.8 MB/s | 7,836.5 MB/s | 0.82 |
-| aes-256-gcm | 5,529.5 MB/s | 6,531.7 MB/s | 0.85 |
-| chacha20-poly1305 | 1,318.9 MB/s | 1,774.0 MB/s | 0.74 |
-| chacha20 | 1,281.1 MB/s | 2,419.1 MB/s | 0.53 |
-| aes-128-ctr | 10,317.2 MB/s | 12,407.1 MB/s | 0.83 |
-| aes-256-ctr | 8,696.3 MB/s | 9,123.9 MB/s | 0.95 |
-| aes-128-cbc | 1,502.1 MB/s | 1,536.3 MB/s | 0.98 |
-| aes-256-cbc | 1,064.4 MB/s | 1,091.7 MB/s | 0.97 |
-| aes-128-cfb | 1,620.6 MB/s | 1,061.7 MB/s | 1.53 |
-| aes-128-ofb | 1,535.7 MB/s | 1,115.1 MB/s | 1.38 |
-| des-cbc | 9.5 MB/s | 84.3 MB/s | 0.11 |
-| des-ede3-cbc | 3.2 MB/s | 32.3 MB/s | 0.10 |
-| rc4 | 1,022.5 MB/s | 1,241.9 MB/s | 0.82 |
-| x25519 | 32,495 op/s | 32,627 op/s | 1.00 |
-| ed25519-sign | 87,776 op/s | 32,125 op/s | 2.73 |
-| ed25519-sign-seed | 44,624 op/s | - | - |
-| ed25519-verify | 33,436 op/s | 11,531 op/s | 2.90 |
-| ed25519-verify-key | 39,877 op/s | - | - |
-| ecdh-p224 | 12,637 op/s | 20,563 op/s | 0.61 |
-| ecdsa-p224-sign | 21,625 op/s | 28,399 op/s | 0.76 |
-| ecdsa-p224-verify | 11,284 op/s | 13,409 op/s | 0.84 |
-| ecdh-p256 | 15,982 op/s | 23,953 op/s | 0.67 |
-| ecdsa-p256-sign | 25,275 op/s | 56,839 op/s | 0.44 |
-| ecdsa-p256-verify | 13,719 op/s | 18,277 op/s | 0.75 |
-| ecdh-p384 | 4,487 op/s | 4,631 op/s | 0.97 |
-| ecdsa-p384-sign | 7,843 op/s | 6,840 op/s | 1.15 |
-| ecdsa-p384-verify | 3,960 op/s | 3,220 op/s | 1.23 |
-| ecdh-p521 | 2,318 op/s | 4,547 op/s | 0.51 |
-| ecdsa-p521-sign | 3,697 op/s | 4,590 op/s | 0.81 |
-| ecdsa-p521-verify | 1,900 op/s | 2,508 op/s | 0.76 |
-| rsa2048-sign | 877 op/s | 1,792 op/s | 0.49 |
-| rsa2048-verify | 33,794 op/s | 69,149 op/s | 0.49 |
-| rsa3072-sign | 310 op/s | 613 op/s | 0.51 |
-| rsa3072-verify | 15,225 op/s | 32,608 op/s | 0.47 |
-| rsa4096-sign | 143 op/s | 277 op/s | 0.52 |
-| rsa4096-verify | 8,680 op/s | 18,814 op/s | 0.46 |
-| mlkem512-keygen | 108,647 op/s | 45,248 op/s | 2.40 |
-| mlkem512-encaps | 87,996 op/s | 60,883 op/s | 1.45 |
-| mlkem512-decaps | 74,665 op/s | 38,639 op/s | 1.93 |
-| mlkem768-keygen | 65,931 op/s | 27,978 op/s | 2.36 |
-| mlkem768-encaps | 53,050 op/s | 42,310 op/s | 1.25 |
-| mlkem768-decaps | 47,228 op/s | 27,068 op/s | 1.74 |
-| mlkem1024-keygen | 40,850 op/s | 18,476 op/s | 2.21 |
-| mlkem1024-encaps | 36,760 op/s | 30,850 op/s | 1.19 |
-| mlkem1024-decaps | 31,834 op/s | 20,093 op/s | 1.58 |
-| pbkdf2-sha256-100k | 136 op/s | 89 op/s | 1.53 |
+| md5 | 662.2 MB/s | 677.1 MB/s | 0.98 |
+| sha1 | 2,194.5 MB/s | 2,294.3 MB/s | 0.96 |
+| sha256 | 2,107.4 MB/s | 2,343.1 MB/s | 0.90 |
+| sha512 | 1,388.2 MB/s | 1,374.3 MB/s | 1.01 |
+| sha3-256 | 597.0 MB/s | 856.6 MB/s | 0.70 |
+| blake2b512 | 994.1 MB/s | 710.5 MB/s | 1.40 |
+| blake2s256 | 596.9 MB/s | 408.0 MB/s | 1.46 |
+| hmac-sha256 | 2,075.5 MB/s | 2,353.6 MB/s | 0.88 |
+| aes-128-gcm | 6,395.4 MB/s | 7,634.1 MB/s | 0.84 |
+| aes-256-gcm | 5,537.3 MB/s | 6,464.5 MB/s | 0.86 |
+| chacha20-poly1305 | 1,316.7 MB/s | 1,556.1 MB/s | 0.85 |
+| chacha20 | 1,348.0 MB/s | 2,263.8 MB/s | 0.60 |
+| aes-128-ctr | 10,245.6 MB/s | 12,427.0 MB/s | 0.82 |
+| aes-256-ctr | 8,717.5 MB/s | 9,128.7 MB/s | 0.95 |
+| aes-128-cbc | 1,500.0 MB/s | 1,538.7 MB/s | 0.97 |
+| aes-256-cbc | 1,009.3 MB/s | 1,092.2 MB/s | 0.92 |
+| aes-128-cfb | 1,596.2 MB/s | 1,063.3 MB/s | 1.50 |
+| aes-128-ofb | 1,529.7 MB/s | 1,117.7 MB/s | 1.37 |
+| des-cbc | 9.4 MB/s | 84.9 MB/s | 0.11 |
+| des-ede3-cbc | 3.1 MB/s | 32.2 MB/s | 0.10 |
+| rc4 | 1,013.0 MB/s | 1,240.2 MB/s | 0.82 |
+| x25519 | 32,388 op/s | 29,243 op/s | 1.11 |
+| ed25519-sign | 86,681 op/s | 32,309 op/s | 2.68 |
+| ed25519-sign-seed | 44,694 op/s | - | - |
+| ed25519-verify | 29,841 op/s | 11,504 op/s | 2.59 |
+| ed25519-verify-key | 39,794 op/s | - | - |
+| ecdh-p224 | 12,642 op/s | 20,678 op/s | 0.61 |
+| ecdsa-p224-sign | 21,636 op/s | 29,091 op/s | 0.74 |
+| ecdsa-p224-verify | 10,729 op/s | 13,154 op/s | 0.82 |
+| ecdh-p256 | 15,948 op/s | 24,087 op/s | 0.66 |
+| ecdsa-p256-sign | 36,592 op/s | 56,847 op/s | 0.64 |
+| ecdsa-p256-verify | 13,751 op/s | 18,384 op/s | 0.75 |
+| ecdh-p384 | 4,418 op/s | 4,639 op/s | 0.95 |
+| ecdsa-p384-sign | 7,832 op/s | 6,892 op/s | 1.14 |
+| ecdsa-p384-verify | 3,958 op/s | 3,196 op/s | 1.24 |
+| ecdh-p521 | 2,296 op/s | 4,522 op/s | 0.51 |
+| ecdsa-p521-sign | 3,652 op/s | 4,608 op/s | 0.79 |
+| ecdsa-p521-verify | 1,920 op/s | 2,554 op/s | 0.75 |
+| rsa2048-sign | 881 op/s | 1,794 op/s | 0.49 |
+| rsa2048-verify | 33,911 op/s | 69,176 op/s | 0.49 |
+| rsa3072-sign | 318 op/s | 612 op/s | 0.52 |
+| rsa3072-verify | 15,283 op/s | 32,667 op/s | 0.47 |
+| rsa4096-sign | 142 op/s | 278 op/s | 0.51 |
+| rsa4096-verify | 8,658 op/s | 18,911 op/s | 0.46 |
+| mlkem512-keygen | 105,109 op/s | 44,726 op/s | 2.35 |
+| mlkem512-encaps | 87,904 op/s | 61,117 op/s | 1.44 |
+| mlkem512-decaps | 74,407 op/s | 38,579 op/s | 1.93 |
+| mlkem768-keygen | 65,821 op/s | 28,044 op/s | 2.35 |
+| mlkem768-encaps | 53,913 op/s | 37,842 op/s | 1.42 |
+| mlkem768-decaps | 47,221 op/s | 26,897 op/s | 1.76 |
+| mlkem1024-keygen | 41,819 op/s | 18,265 op/s | 2.29 |
+| mlkem1024-encaps | 36,766 op/s | 30,625 op/s | 1.20 |
+| mlkem1024-decaps | 31,924 op/s | 20,138 op/s | 1.59 |
+| pbkdf2-sha256-100k | 136 op/s | 83 op/s | 1.63 |
 | scrypt-n15-r8 | 16.4 op/s | 14.1 op/s | 1.17 |
-| argon2id-t1-64m-p4 | 28.3 op/s | 23.0 op/s | 1.23 |
+| argon2id-t1-64m-p4 | 30.1 op/s | 23.2 op/s | 1.30 |
 
 Both sides run on the CPU's AES, PMULL and SHA-1/SHA-2 instructions and
 multiply 64-bit limbs into 128-bit products, the Goose code through the
 `cpu` module, so SHA-1, SHA-2 and AES-CBC run at the instructions' speed
 on both (0.88 to 1.01). What OpenSSL keeps is code written for the one
 case: hand-scheduled assembly for AES-GCM, AES-CTR and ChaCha20-Poly1305
-(0.74 to 0.95), ChaCha20 alone (0.53; OpenSSL runs blocks in the integer
+(0.82 to 0.95), ChaCha20 alone (0.60; OpenSSL runs blocks in the integer
 registers alongside its NEON ones), RSA (0.5) and SHA-3 (0.70), and for
-P-224, P-256 and P-521 (0.44 to 0.84) code for each curve alone, with a
-table of base-point multiples for P-256's signing. DES and triple DES
-(0.1) look nothing up in memory here, where OpenSSL's S-boxes are tables
-indexed by the data. Ed25519, ML-KEM, P-384, BLAKE2, AES-CFB and OFB,
-PBKDF2, scrypt and Argon2 are ahead here. RSA-2048 key generation takes
+P-224, P-256 and P-521 (0.51 to 0.82) code for each curve alone. DES and
+triple DES (0.1) look nothing up in memory here, where OpenSSL's S-boxes
+are tables indexed by the data. Ed25519, X25519, ML-KEM, P-384's
+signatures, BLAKE2, AES-CFB and OFB, PBKDF2, scrypt and Argon2 are ahead
+here. RSA-2048 key generation takes
 about 0.07 s on average (ten runs, in constant time).
 
 Against Rust, on the same machine: `python3 scripts/speed_vs_rust.py
@@ -823,69 +823,69 @@ the best of the second build, ring and aws-lc-rs, and "by" says which.
 
 | Operation | Goose | RustCrypto, software (Rust 1.100.0) | Fastest Rust | by | Goose / software | Goose / fastest |
 |---|---:|---:|---:|---|---:|---:|
-| md5 | 668.0 MB/s | 631.3 MB/s | 629.1 MB/s | RustCrypto | 1.06 | 1.06 |
-| sha1 | 2,192.7 MB/s | 951.1 MB/s | 2,317.5 MB/s | aws-lc-rs | 2.31 | 0.95 |
-| sha256 | 2,111.9 MB/s | 340.4 MB/s | 2,356.9 MB/s | ring | 6.20 | 0.90 |
-| sha512 | 1,387.3 MB/s | 542.8 MB/s | 1,384.2 MB/s | RustCrypto | 2.56 | 1.00 |
-| sha3-256 | 601.2 MB/s | 591.2 MB/s | 800.1 MB/s | aws-lc-rs | 1.02 | 0.75 |
-| blake2b512 | 996.2 MB/s | 1,026.8 MB/s | 1,010.1 MB/s | RustCrypto | 0.97 | 0.99 |
-| blake2s256 | 597.5 MB/s | 586.9 MB/s | 587.3 MB/s | RustCrypto | 1.02 | 1.02 |
-| hmac-sha256 | 2,072.1 MB/s | 336.7 MB/s | 2,321.3 MB/s | ring | 6.15 | 0.89 |
-| aes-128-gcm | 6,453.0 MB/s | 167.7 MB/s | 8,147.5 MB/s | aws-lc-rs | 38.48 | 0.79 |
-| aes-256-gcm | 5,544.5 MB/s | 134.1 MB/s | 6,772.2 MB/s | aws-lc-rs | 41.36 | 0.82 |
-| chacha20-poly1305 | 1,319.1 MB/s | 455.2 MB/s | 1,545.1 MB/s | aws-lc-rs | 2.90 | 0.85 |
-| chacha20 | 1,327.8 MB/s | 650.5 MB/s | 1,213.5 MB/s | RustCrypto | 2.04 | 1.09 |
-| aes-128-ctr | 10,099.6 MB/s | 232.4 MB/s | 11,440.3 MB/s | aws-lc-rs | 43.46 | 0.88 |
-| aes-256-ctr | 8,642.7 MB/s | 172.6 MB/s | 7,924.5 MB/s | aws-lc-rs | 50.08 | 1.09 |
-| aes-128-cbc | 1,482.8 MB/s | 58.0 MB/s | 1,529.4 MB/s | aws-lc-rs | 25.58 | 0.97 |
-| aes-256-cbc | 1,063.5 MB/s | 42.3 MB/s | 1,086.1 MB/s | aws-lc-rs | 25.17 | 0.98 |
-| aes-128-cfb | 1,621.8 MB/s | 57.3 MB/s | 1,453.3 MB/s | RustCrypto | 28.29 | 1.12 |
-| aes-128-ofb | 1,533.1 MB/s | 58.0 MB/s | 1,368.9 MB/s | RustCrypto | 26.45 | 1.12 |
+| md5 | 667.5 MB/s | 630.7 MB/s | 611.7 MB/s | RustCrypto | 1.06 | 1.09 |
+| sha1 | 2,204.3 MB/s | 953.1 MB/s | 2,311.3 MB/s | aws-lc-rs | 2.31 | 0.95 |
+| sha256 | 2,115.1 MB/s | 341.3 MB/s | 2,360.1 MB/s | aws-lc-rs | 6.20 | 0.90 |
+| sha512 | 1,390.0 MB/s | 543.6 MB/s | 1,385.8 MB/s | RustCrypto | 2.56 | 1.00 |
+| sha3-256 | 602.2 MB/s | 592.0 MB/s | 792.7 MB/s | aws-lc-rs | 1.02 | 0.76 |
+| blake2b512 | 998.4 MB/s | 1,028.3 MB/s | 1,027.5 MB/s | RustCrypto | 0.97 | 0.97 |
+| blake2s256 | 596.8 MB/s | 587.5 MB/s | 587.7 MB/s | RustCrypto | 1.02 | 1.02 |
+| hmac-sha256 | 2,077.0 MB/s | 336.9 MB/s | 2,320.6 MB/s | ring | 6.16 | 0.90 |
+| aes-128-gcm | 6,454.3 MB/s | 167.8 MB/s | 8,126.7 MB/s | aws-lc-rs | 38.46 | 0.79 |
+| aes-256-gcm | 5,543.4 MB/s | 134.2 MB/s | 6,776.0 MB/s | aws-lc-rs | 41.30 | 0.82 |
+| chacha20-poly1305 | 1,306.4 MB/s | 455.6 MB/s | 1,538.9 MB/s | ring | 2.87 | 0.85 |
+| chacha20 | 1,347.2 MB/s | 651.6 MB/s | 1,213.9 MB/s | RustCrypto | 2.07 | 1.11 |
+| aes-128-ctr | 10,214.1 MB/s | 232.6 MB/s | 11,368.1 MB/s | aws-lc-rs | 43.92 | 0.90 |
+| aes-256-ctr | 8,675.7 MB/s | 172.8 MB/s | 8,106.3 MB/s | aws-lc-rs | 50.19 | 1.07 |
+| aes-128-cbc | 1,501.5 MB/s | 57.9 MB/s | 1,531.5 MB/s | aws-lc-rs | 25.93 | 0.98 |
+| aes-256-cbc | 1,067.3 MB/s | 42.8 MB/s | 1,087.1 MB/s | aws-lc-rs | 24.91 | 0.98 |
+| aes-128-cfb | 1,622.0 MB/s | 57.9 MB/s | 1,453.4 MB/s | RustCrypto | 28.04 | 1.12 |
+| aes-128-ofb | 1,540.8 MB/s | 57.8 MB/s | 1,372.1 MB/s | RustCrypto | 26.64 | 1.12 |
 | des-cbc | 9.5 MB/s | 28.0 MB/s | 28.0 MB/s | RustCrypto | 0.34 | 0.34 |
 | des-ede3-cbc | 3.2 MB/s | 9.6 MB/s | 9.6 MB/s | RustCrypto | 0.33 | 0.33 |
-| rc4 | 1,023.7 MB/s | 1,020.8 MB/s | 1,021.0 MB/s | RustCrypto | 1.00 | 1.00 |
-| x25519 | 32,515 op/s | 25,477 op/s | 51,231 op/s | aws-lc-rs | 1.28 | 0.63 |
-| ed25519-sign | 87,841 op/s | 75,988 op/s | 150,100 op/s | aws-lc-rs | 1.16 | 0.59 |
-| ed25519-sign-seed | 44,595 op/s | - | - |  | - | - |
-| ed25519-verify | 33,463 op/s | 31,385 op/s | 34,997 op/s | aws-lc-rs | 1.07 | 0.96 |
-| ed25519-verify-key | 39,856 op/s | - | - |  | - | - |
-| ecdh-p224 | 12,409 op/s | 6,243 op/s | 7,054 op/s | RustCrypto | 1.99 | 1.76 |
-| ecdsa-p224-sign | 21,639 op/s | 5,882 op/s | 6,560 op/s | RustCrypto | 3.68 | 3.30 |
-| ecdsa-p224-verify | 11,408 op/s | 3,502 op/s | 3,528 op/s | RustCrypto | 3.26 | 3.23 |
-| ecdh-p256 | 15,984 op/s | 9,338 op/s | 28,348 op/s | aws-lc-rs | 1.71 | 0.56 |
-| ecdsa-p256-sign | 25,284 op/s | 7,605 op/s | 58,339 op/s | aws-lc-rs | 3.32 | 0.43 |
-| ecdsa-p256-verify | 13,716 op/s | 4,685 op/s | 22,287 op/s | aws-lc-rs | 2.93 | 0.62 |
-| ecdh-p384 | 4,483 op/s | 2,464 op/s | 8,067 op/s | aws-lc-rs | 1.82 | 0.56 |
-| ecdsa-p384-sign | 7,457 op/s | 2,238 op/s | 14,066 op/s | aws-lc-rs | 3.33 | 0.53 |
-| ecdsa-p384-verify | 3,957 op/s | 1,229 op/s | 5,835 op/s | aws-lc-rs | 3.22 | 0.68 |
-| ecdh-p521 | 2,317 op/s | 2,107 op/s | 5,446 op/s | aws-lc-rs | 1.10 | 0.43 |
-| ecdsa-p521-sign | 3,695 op/s | 1,488 op/s | 7,222 op/s | aws-lc-rs | 2.48 | 0.51 |
-| ecdsa-p521-verify | 1,921 op/s | 992 op/s | 3,485 op/s | aws-lc-rs | 1.94 | 0.55 |
-| rsa2048-sign | 909 op/s | 670 op/s | 2,012 op/s | aws-lc-rs | 1.36 | 0.45 |
-| rsa2048-verify | 33,785 op/s | 7,038 op/s | 64,306 op/s | aws-lc-rs | 4.80 | 0.53 |
-| rsa3072-sign | 311 op/s | 250 op/s | 635 op/s | ring | 1.24 | 0.49 |
-| rsa3072-verify | 15,225 op/s | 3,322 op/s | 30,212 op/s | aws-lc-rs | 4.58 | 0.50 |
-| rsa4096-sign | 143 op/s | 114 op/s | 292 op/s | aws-lc-rs | 1.25 | 0.49 |
-| rsa4096-verify | 8,683 op/s | 1,858 op/s | 18,537 op/s | aws-lc-rs | 4.67 | 0.47 |
-| mlkem512-keygen | 108,716 op/s | 61,548 op/s | 156,085 op/s | aws-lc-rs | 1.77 | 0.70 |
-| mlkem512-encaps | 87,986 op/s | 57,509 op/s | 129,689 op/s | aws-lc-rs | 1.53 | 0.68 |
-| mlkem512-decaps | 74,670 op/s | 44,389 op/s | 151,210 op/s | aws-lc-rs | 1.68 | 0.49 |
-| mlkem768-keygen | 65,835 op/s | 35,996 op/s | 106,103 op/s | aws-lc-rs | 1.83 | 0.62 |
-| mlkem768-encaps | 54,929 op/s | 34,683 op/s | 95,495 op/s | aws-lc-rs | 1.58 | 0.58 |
-| mlkem768-decaps | 47,246 op/s | 27,704 op/s | 97,958 op/s | aws-lc-rs | 1.71 | 0.48 |
-| mlkem1024-keygen | 41,855 op/s | 23,532 op/s | 79,102 op/s | aws-lc-rs | 1.78 | 0.53 |
-| mlkem1024-encaps | 36,726 op/s | 23,171 op/s | 70,123 op/s | aws-lc-rs | 1.59 | 0.52 |
-| mlkem1024-decaps | 31,542 op/s | 18,994 op/s | 67,407 op/s | aws-lc-rs | 1.66 | 0.47 |
-| pbkdf2-sha256-100k | 136 op/s | 25 op/s | 133 op/s | RustCrypto | 5.45 | 1.02 |
-| scrypt-n15-r8 | 16.4 op/s | 16.4 op/s | 16.4 op/s | RustCrypto | 1.00 | 1.01 |
-| argon2id-t1-64m-p4 | 30.2 op/s | 32.6 op/s | 32.9 op/s | RustCrypto | 0.93 | 0.92 |
+| rc4 | 1,021.7 MB/s | 1,020.9 MB/s | 1,020.5 MB/s | RustCrypto | 1.00 | 1.00 |
+| x25519 | 32,609 op/s | 25,560 op/s | 51,646 op/s | aws-lc-rs | 1.28 | 0.63 |
+| ed25519-sign | 87,750 op/s | 76,026 op/s | 153,171 op/s | aws-lc-rs | 1.15 | 0.57 |
+| ed25519-sign-seed | 44,667 op/s | - | - |  | - | - |
+| ed25519-verify | 33,516 op/s | 31,470 op/s | 34,808 op/s | aws-lc-rs | 1.06 | 0.96 |
+| ed25519-verify-key | 40,031 op/s | - | - |  | - | - |
+| ecdh-p224 | 12,655 op/s | 7,206 op/s | 7,206 op/s | RustCrypto | 1.76 | 1.76 |
+| ecdsa-p224-sign | 21,473 op/s | 6,355 op/s | 6,569 op/s | RustCrypto | 3.38 | 3.27 |
+| ecdsa-p224-verify | 11,347 op/s | 3,528 op/s | 3,531 op/s | RustCrypto | 3.22 | 3.21 |
+| ecdh-p256 | 16,009 op/s | 9,257 op/s | 28,341 op/s | aws-lc-rs | 1.73 | 0.56 |
+| ecdsa-p256-sign | 36,536 op/s | 7,570 op/s | 58,466 op/s | aws-lc-rs | 4.83 | 0.62 |
+| ecdsa-p256-verify | 13,742 op/s | 4,694 op/s | 22,011 op/s | aws-lc-rs | 2.93 | 0.62 |
+| ecdh-p384 | 4,402 op/s | 2,470 op/s | 8,076 op/s | aws-lc-rs | 1.78 | 0.55 |
+| ecdsa-p384-sign | 7,864 op/s | 2,243 op/s | 13,818 op/s | aws-lc-rs | 3.51 | 0.57 |
+| ecdsa-p384-verify | 3,967 op/s | 1,233 op/s | 5,845 op/s | aws-lc-rs | 3.22 | 0.68 |
+| ecdh-p521 | 2,302 op/s | 2,111 op/s | 5,447 op/s | aws-lc-rs | 1.09 | 0.42 |
+| ecdsa-p521-sign | 3,682 op/s | 1,494 op/s | 7,230 op/s | aws-lc-rs | 2.46 | 0.51 |
+| ecdsa-p521-verify | 1,921 op/s | 994 op/s | 3,478 op/s | aws-lc-rs | 1.93 | 0.55 |
+| rsa2048-sign | 897 op/s | 701 op/s | 2,011 op/s | aws-lc-rs | 1.28 | 0.45 |
+| rsa2048-verify | 33,907 op/s | 7,022 op/s | 63,789 op/s | aws-lc-rs | 4.83 | 0.53 |
+| rsa3072-sign | 321 op/s | 252 op/s | 635 op/s | ring | 1.28 | 0.51 |
+| rsa3072-verify | 15,291 op/s | 3,356 op/s | 31,609 op/s | aws-lc-rs | 4.56 | 0.48 |
+| rsa4096-sign | 144 op/s | 115 op/s | 297 op/s | aws-lc-rs | 1.25 | 0.48 |
+| rsa4096-verify | 8,690 op/s | 1,925 op/s | 18,633 op/s | aws-lc-rs | 4.52 | 0.47 |
+| mlkem512-keygen | 109,263 op/s | 61,667 op/s | 156,602 op/s | aws-lc-rs | 1.77 | 0.70 |
+| mlkem512-encaps | 87,895 op/s | 57,535 op/s | 135,862 op/s | aws-lc-rs | 1.53 | 0.65 |
+| mlkem512-decaps | 75,044 op/s | 44,489 op/s | 151,533 op/s | aws-lc-rs | 1.69 | 0.50 |
+| mlkem768-keygen | 66,085 op/s | 36,132 op/s | 106,327 op/s | aws-lc-rs | 1.83 | 0.62 |
+| mlkem768-encaps | 55,127 op/s | 34,772 op/s | 95,660 op/s | aws-lc-rs | 1.59 | 0.58 |
+| mlkem768-decaps | 45,285 op/s | 27,738 op/s | 97,936 op/s | aws-lc-rs | 1.63 | 0.46 |
+| mlkem1024-keygen | 41,437 op/s | 23,631 op/s | 78,718 op/s | aws-lc-rs | 1.75 | 0.53 |
+| mlkem1024-encaps | 36,754 op/s | 23,185 op/s | 70,351 op/s | aws-lc-rs | 1.59 | 0.52 |
+| mlkem1024-decaps | 31,955 op/s | 19,026 op/s | 66,606 op/s | aws-lc-rs | 1.68 | 0.48 |
+| pbkdf2-sha256-100k | 133 op/s | 26 op/s | 133 op/s | RustCrypto | 5.15 | 1.00 |
+| scrypt-n15-r8 | 16.3 op/s | 16.4 op/s | 16.2 op/s | RustCrypto | 1.00 | 1.01 |
+| argon2id-t1-64m-p4 | 30.2 op/s | 32.9 op/s | 32.9 op/s | RustCrypto | 0.92 | 0.92 |
 
 The software column shows roughly what the instructions are worth: 25 to
 50 times for AES and its modes, 6 for SHA-256, 2 to 3 for ChaCha20 and its
 AEAD. Where neither side has any, Goose is level with RustCrypto's
-compiled code or ahead, but for DES (0.33) and Argon2 (0.93): 1.1 to 3.7
-for the curves, 1.2 to 1.4 for RSA signing and 4.6 to 4.8 for its
-verification, 1.5 to 1.8 for ML-KEM. The fastest Rust is mostly aws-lc-rs,
+compiled code or ahead, but for DES (0.33) and Argon2 (0.92): 1.1 to 4.8
+for the curves, 1.3 for RSA signing and 4.5 to 4.8 for its verification,
+1.5 to 1.8 for ML-KEM. The fastest Rust is mostly aws-lc-rs,
 and against it the picture is OpenSSL's: level on SHA-1, SHA-2 and
 AES-CBC, 0.9 to 1.1 on AES-CTR, 0.8 on AES-GCM and ChaCha20-Poly1305,
 about 0.5 on RSA, and 0.4 to 0.7 on the NIST curves, X25519, Ed25519
