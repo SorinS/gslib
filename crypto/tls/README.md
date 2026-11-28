@@ -376,7 +376,7 @@ then protect TLS 1.2 records.
 ## Standards
 
 What this package implements, and where in it. The drafts are the
-versions Go 1.27 and OpenSSL 3.6 interoperate with.
+versions Go 1.27 and OpenSSL 4.1 interoperate with.
 
 | Specification | What | Where |
 |---|---|---|

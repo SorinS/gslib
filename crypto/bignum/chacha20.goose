@@ -4,7 +4,10 @@
 // rotations and xors only: constant time by construction. ChaCha20 runs
 // four blocks at once in NEON lanes; Poly1305 keeps its accumulator in
 // three limbs of 44, 44 and 42 bits (as poly1305-donna-64), multiplied
-// with 128-bit products.
+// with 128-bit products. Where the CPU allows, the C kernels of the cpu
+// module take over: cpu::chacha20_blocks under chacha20_xor (eight blocks
+// in AVX2, four in NEON), and cpu::chacha20_poly1305, the whole AEAD with
+// ChaCha20 and Poly1305 in one pass.
 
 namespace bignum;
 

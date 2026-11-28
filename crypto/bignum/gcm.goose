@@ -5,7 +5,9 @@
 // from ordinary integer multiplies with the operands spread into 4-bit
 // lanes ("holes"), as in BearSSL's ghash_ctmul64, so the time does not
 // depend on the hash key or the data. Four blocks at a time share one
-// reduction, against the precomputed powers H to H^4.
+// reduction, against the precomputed powers H to H^4. Where the CPU has
+// AES and carry-less multiply instructions, cpu::gcm_blocks (a C kernel)
+// encrypts and hashes the bulk in one pass instead (gcm_bulk).
 
 namespace bignum;
 

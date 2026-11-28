@@ -73,7 +73,7 @@ def main():
     hw = rust("hw", HW, args.seconds, args.prefix)
     others = [("RustCrypto", hw)] + [(lib, rust_fast(lib, args.seconds, args.prefix)) for lib in ("ring", "aws-lc-rs")]
     rustc = subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.split()[1]
-    print(f"| Operation | Goose | RustCrypto {rustc}, software | Fastest Rust | by | Goose / software | Goose / fastest |")
+    print(f"| Operation | Goose | RustCrypto, software (Rust {rustc}) | Fastest Rust | by | Goose / software | Goose / fastest |")
     print("|---|---:|---:|---:|---|---:|---:|")
     for name, value, unit in goose:
         fmt = (lambda v: f"{v:,.0f} {unit}") if unit == "op/s" and value >= 100 else (lambda v: f"{v:,.1f} {unit}")
