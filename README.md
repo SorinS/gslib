@@ -1249,7 +1249,7 @@ A program declares the package once, in its root file, and imports the
 modules it uses:
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.4";     // or a path: import gslib from "../gslib.git";
+import gslib from "SorinS/gslib@v0.9.5";     // or a path: import gslib from "../gslib.git";
 import gslib.net.http.fetch;
 import gslib.crypto.tls.handshake;
 
@@ -1260,7 +1260,7 @@ fn main() {
 }
 ```
 
-The tag pins a release; use v0.9.4 or a later one (`git tag` in gslib.git
+The tag pins a release; use v0.9.5 or a later one (`git tag` in gslib.git
 lists them), or a commit by its full hash.
 
 The libraries are grouped as Go groups its packages: `crypto/` (bignum,
@@ -1343,7 +1343,7 @@ top, it copies a library's modules, C, tests, tools, scripts, README and
 examples into its repository beside gslib.git and rewrites the imports
 for a package of its own (`import gslib.crypto.tls.handshake;` becomes
 `import tls.handshake;`, and a library that needs another declares it, as
-`import bignum from "SorinS/bigmongoose@v0.9.4";`). net and ntlm, which
+`import bignum from "SorinS/bigmongoose@v0.9.5";`). net and ntlm, which
 http needs, have repositories of their own too (netgoose, ntlmgoose), and
 so does entropy (entropygoose), which the libraries import by name alone,
 with no requirement line, so that a program's root can declare another

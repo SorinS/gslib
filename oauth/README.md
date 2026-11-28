@@ -76,7 +76,7 @@ another host).
 ## Using it
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.4";
+import gslib from "SorinS/gslib@v0.9.5";
 import gslib.oauth;
 import gslib.oauth.oidc;
 import gslib.net.http.client;
