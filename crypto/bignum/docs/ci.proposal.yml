@@ -1,0 +1,127 @@
+# Draft GitHub Actions CI workflow for the standalone `goose-crypto` repository.
+# Move to `.github/workflows/ci.yml` once the repository layout is finalized.
+# Note: adjust `src/cpu.c` / `scripts/*.py` paths if run directly from the `gslib` monorepo.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_bench:
+        description: "Run speed benchmark smoke pass"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  GOOSE_VERSION: "v2026.4"
+
+jobs:
+  c-header-check:
+    name: C header warnings (gcc + clang)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential gcc clang
+
+      - name: Compile src/cpu.c with strict warnings
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -c src/cpu.c -o /tmp/cpu_gcc.o
+          clang -std=c11 -O2 -Wall -Wextra -Werror -c src/cpu.c -o /tmp/cpu_clang.o
+
+  test-matrix:
+    name: Test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64 (clang)
+            os: ubuntu-latest
+            cc: clang
+          - name: Linux x64 (gcc)
+            os: ubuntu-latest
+            cc: gcc
+          - name: macOS arm64 (Apple clang)
+            os: macos-latest
+            cc: clang
+          - name: Windows x64 (MSVC)
+            os: windows-latest
+            cc: cl
+          - name: Windows x64 (clang)
+            os: windows-latest
+            cc: clang
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Goose (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential gcc clang curl ca-certificates
+          curl -sSL --retry 5 "https://github.com/aardappel/goose/releases/download/${GOOSE_VERSION}/goose-${GOOSE_VERSION}-linux-x64.tar.gz" | sudo tar -xz -C /opt
+          sudo ln -sf "/opt/goose-${GOOSE_VERSION}-linux-x64/goose" /usr/local/bin/goose
+          echo "GOOSE_CC=${{ matrix.cc }}" >> "$GITHUB_ENV"
+
+      - name: Install Goose (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ARCH="$(uname -m)"
+          PKG="goose-${GOOSE_VERSION}-macos-${ARCH}"
+          mkdir -p "$HOME/.local/goose"
+          curl -sSL --retry 5 "https://github.com/aardappel/goose/releases/download/${GOOSE_VERSION}/${PKG}.tar.gz" | tar -xz -C "$HOME/.local/goose"
+          GOOSE_BIN="$(find "$HOME/.local/goose" -type f -name goose | head -n 1)"
+          chmod +x "$GOOSE_BIN"
+          echo "$(dirname "$GOOSE_BIN")" >> "$GITHUB_PATH"
+          echo "GOOSE_CC=${{ matrix.cc }}" >> "$GITHUB_ENV"
+
+      - name: Set up MSVC developer shell (Windows MSVC)
+        if: runner.os == 'Windows' && matrix.cc == 'cl'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Goose (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "goose.zip"
+          $dst = Join-Path $env:RUNNER_TEMP "goose"
+          curl.exe -sSL --retry 5 -o $zip "https://github.com/aardappel/goose/releases/download/$($env:GOOSE_VERSION)/goose-$($env:GOOSE_VERSION)-windows-x64.zip"
+          Expand-Archive -Path $zip -DestinationPath $dst -Force
+          $bin = Get-ChildItem -Path $dst -Recurse -Filter "goose.exe" | Select-Object -First 1
+          if (-not $bin) { throw "goose.exe not found in release archive" }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin.DirectoryName
+          Add-Content -Path $env:GITHUB_ENV -Value "GOOSE_CC=${{ matrix.cc }}"
+
+      - name: Run unit, vector, ct_audit, and native test suite
+        run: python scripts/run_tests.py --native
+
+      - name: Run Wycheproof vector suite (Linux clang)
+        if: runner.os == 'Linux' && matrix.cc == 'clang'
+        run: python scripts/wycheproof.py
+
+      - name: Run speed benchmark smoke pass
+        if: inputs.run_bench == true
+        shell: bash
+        run: |
+          goose build -O2 -o speed_bench examples/speed.goose
+          ./speed_bench
