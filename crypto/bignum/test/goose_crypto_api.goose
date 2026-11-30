@@ -45,6 +45,10 @@ fn test_zeroize() {
     bignum::ct_zeroize_u64(w);
     check("ct_zeroize_u64", all_zero_u64(w));
 
+    check("ct_barrier_u32", bignum::ct_barrier_u32(0xdeadbeef) == 0xdeadbeef);
+    check("ct_barrier_u64", bignum::ct_barrier_u64(0x0123456789abcdef) == 0x0123456789abcdef);
+    bignum::ct_scrub_stack();
+
     let key: u8[32] = [0x42; 32];
     var ak = bignum::aes_init(key);
     bignum::aes_zeroize(ak);
@@ -145,6 +149,6 @@ fn main() {
     test_zeroize();
     test_sha_hmac_hkdf();
     test_rsa_public_from_bytes();
-    print(checks, " checks, ", failures, " failures\n");
+    print(checks, " checks, ", failures, " failures");
     if failures > 0 { ::exit(1); }
 }

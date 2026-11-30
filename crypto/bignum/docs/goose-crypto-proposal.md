@@ -68,30 +68,42 @@ implemented on this branch and covered by `test/goose_crypto_api.goose`:
 3. **Byte-slice RSA public key constructor** (`rsa.goose`, audited in `scripts/ct_audit.py`):
    - `rsa_public_from_bytes(n: const u8[:], e: const u8[:]) -> RsaPublicKey, bool`
    (avoids intermediate `BigInt` construction during TLS X.509 and JWKS verification).
-4. **DSE-proof secret zeroization** (`src/cpu.h`, `cpu.goose`, `ct.goose`, `aes.goose`, `gcm.goose`, `chacha20.goose`):
-   - `ct_zeroize(buf: u8[:])` and `ct_zeroize_u64(buf: u64[:])` backed by
-     `volatile` writes and a compiler memory barrier (`__asm__ __volatile__` on
-     GCC/clang, `_ReadWriteBarrier()` on MSVC).
+4. **DSE-proof secret zeroization, optimization barriers, and register/stack scrubbing** (`src/cpu.h`, `cpu.goose`, `ct.goose`, `aes.goose`, `gcm.goose`, `chacha20.goose`):
+   - `ct_zeroize(buf: u8[:])`, `ct_zeroize_u64(buf: u64[:])`, and
+     `ct_scrub_stack()` backed by `volatile` writes and a compiler memory
+     barrier (`__asm__ __volatile__` on GCC/clang, `_ReadWriteBarrier()` on
+     MSVC).
+   - `ct_barrier_u32` and `ct_barrier_u64` wired into `ct_mask` and
+     `ct_is_zero_u32` so GCC/clang cannot turn constant-time masks into
+     secret-dependent conditional jumps.
+   - `GSLC_ZERO_REGS` (`__attribute__((zero_call_used_regs("used")))`) on the
+     vectorized x86-64 AES-GCM and ChaCha20 C kernels, plus DSE-proof scrubbing
+     of local key/state buffers in `gslc_chacha20_blocks` and
+     `gslc_chacha20_poly1305`.
    - `aes_zeroize(k: Aes&)` and `gcm_zeroize(g: AesGcm&)`.
    - Wired into authentication-failure scrubs in `gcm_decrypt`,
-     `chacha20_poly1305_decrypt`, and `xchacha20_poly1305_decrypt` so `-O2`
-     cannot elide clearing unauthenticated plaintext.
+     `chacha20_poly1305_decrypt`, and `xchacha20_poly1305_decrypt`.
 
 ## 4. Performance work on Windows MSVC and x86-64
 
-- **Implemented**: enabled `gslc_chacha20_avx2` on Windows MSVC x64 (`src/cpu.h`)
-  using `__cpuid` / `__cpuidex` / `_xgetbv(0)` runtime detection instead of
-  GCC/clang-only inline assembly and target attributes.
+- **Implemented**: enabled `gslc_chacha20_avx2` and a full 64-bit `_umul128` +
+  `_addcarry_u64` Poly1305 path inside `gslc_chacha20_poly1305` on Windows MSVC
+  x64 (`src/cpu.h`), removing the fallback to scalar Goose for ChaCha20 and
+  ChaCha20-Poly1305 on MSVC.
 - **Follow-up candidate**: benchmark `goose-wing`'s 4-block interleaved x86-64
   AES-NI + PCLMULQDQ fusion loop (4,460 vs 4,188 MB/s on Linux AES-256-GCM)
   against `gslc_gcm_blocks6_avx` across all three machines.
 
 ## 5. Cross-platform CI and test harnesses
 
-Implemented in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml):
+Implemented in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml)
+and [`scripts/verify_ct_asm.py`](../scripts/verify_ct_asm.py):
 
 - Strict C header/shim compilation (`-Wall -Wextra -Werror`) under both `gcc`
   and `clang`.
+- Automated machine-code constant-time assembly verification
+  (`scripts/verify_ct_asm.py`) confirming 0 conditional branches at `-O3` for
+  `ct_mask` + `ct_select_u32`, `ct_lt_u32`, and fixed-width `ct_eq_bytes`.
 - Full test matrix across Linux x64 (`clang` and `gcc`), macOS arm64 (Apple
   `clang`), and Windows x64 (`MSVC` and `clang`) building `aardappel/goose`
   master (cached by commit SHA) and running `crypto/bignum/scripts/run_tests.py

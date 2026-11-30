@@ -12,11 +12,16 @@ namespace bignum;
 import std;
 import crypto.bignum.cpu;
 
+// Optimization barriers preventing C compilers from turning constant-time
+// masks into secret-dependent conditional branches.
+inline fn ct_barrier_u32(v: u32) -> u32 { return cpu::barrier_u32(v); }
+inline fn ct_barrier_u64(v: u64) -> u64 { return cpu::barrier_u64(v); }
+
 // 0 -> 0, 1 -> 0xffffffff.
-fn ct_mask(bit: u32) -> u32 { 0 - (bit & 1) }
+fn ct_mask(bit: u32) -> u32 { ct_barrier_u32(0 - (bit & 1)) }
 
 // 1 if x == 0, else 0.
-fn ct_is_zero_u32(x: u32) -> u32 { ((x | (0 - x)) >> 31) ^ 1 }
+fn ct_is_zero_u32(x: u32) -> u32 { ct_barrier_u32(((x | (0 - x)) >> 31) ^ 1) }
 
 // 1 if a == b, else 0.
 fn ct_eq_u32(a: u32, b: u32) -> u32 { ct_is_zero_u32(a ^ b) }
@@ -237,3 +242,6 @@ fn ct_div_exact(r: u32[:], a: const u32[:], e: u32) {
 // Overwrites a secret byte or u64 slice with zeros without dead-store elimination.
 fn ct_zeroize(buf: u8[:]) { cpu::zeroize(buf); }
 fn ct_zeroize_u64(buf: u64[:]) { cpu::zeroize_u64(buf); }
+
+// Overwrites dead callee stack spills left behind by crypto frames.
+fn ct_scrub_stack() { cpu::scrub_stack(); }

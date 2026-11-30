@@ -125,6 +125,10 @@ jobs:
       - name: Run bignum test suite (JIT -O0/-O2/--debug, ct_audit, native)
         run: python crypto/bignum/scripts/run_tests.py --native
 
+      - name: Verify constant-time assembly (gcc/clang -O3)
+        if: matrix.cc != 'cl'
+        run: python crypto/bignum/scripts/verify_ct_asm.py --cc ${{ matrix.cc }}
+
       - name: Verify scripts/split.py graph and dry-run
         if: runner.os == 'Linux' && matrix.cc == 'clang'
         run: |

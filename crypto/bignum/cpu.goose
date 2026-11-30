@@ -183,8 +183,14 @@ fn sha512_blocks_avx2(state: u64[8]&, blocks: const u8[:]) -> i64 {
     return cpu_detail::sha512_blocks_avx2(state[0], blocks);
 }
 
-// Dead-store-elimination-proof secret zeroization.
+// Dead-store-elimination-proof secret zeroization, optimization barriers, and stack scrubbing.
 extern fn cpu_detail::zeroize(buf: u8[:]) = "gslc_zeroize";
 extern fn cpu_detail::zeroize_u64(p: u64&, n: i64) = "gslc_zeroize_u64";
+extern fn cpu_detail::scrub_stack_1024() = "gslc_scrub_stack_1024";
+extern fn cpu_detail::barrier_u32(v: u32) -> u32 = "gslc_barrier_u32";
+extern fn cpu_detail::barrier_u64(v: u64) -> u64 = "gslc_barrier_u64";
 fn zeroize(buf: u8[:]) { cpu_detail::zeroize(buf); }
 fn zeroize_u64(buf: u64[:]) { if buf.len > 0 { cpu_detail::zeroize_u64(buf[0], buf.len); } }
+fn scrub_stack() { cpu_detail::scrub_stack_1024(); }
+inline fn barrier_u32(v: u32) -> u32 { return cpu_detail::barrier_u32(v); }
+inline fn barrier_u64(v: u64) -> u64 { return cpu_detail::barrier_u64(v); }

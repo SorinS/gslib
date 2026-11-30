@@ -30,16 +30,37 @@
 #if defined(GSLC_EXTERNAL)
 #define GSLC_INLINE
 #define GSLC_NOINLINE
+#define GSLC_ZERO_REGS
 #elif defined(__TINYC__)
 #define GSLC_INLINE inline
 #define GSLC_NOINLINE
+#define GSLC_ZERO_REGS
 #elif defined(_MSC_VER) && !defined(__clang__)
 #define GSLC_INLINE __forceinline
 #define GSLC_NOINLINE __declspec(noinline)
+#define GSLC_ZERO_REGS
 #else
 #define GSLC_INLINE __attribute__((always_inline)) inline
 #define GSLC_NOINLINE __attribute__((noinline))
+#if (defined(__GNUC__) && __GNUC__ >= 11) || (defined(__clang__) && __clang_major__ >= 15)
+#define GSLC_ZERO_REGS __attribute__((zero_call_used_regs("used")))
+#else
+#define GSLC_ZERO_REGS
 #endif
+#endif
+
+/* Dead-store-elimination-proof raw zeroization helper usable from C kernels. */
+static inline void gslc_zeroize_raw(void *ptr, size_t len) {
+    if (!ptr || len == 0) return;
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    size_t i;
+    for (i = 0; i < len; i++) p[i] = 0;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : : "r"(ptr) : "memory");
+#elif defined(_MSC_VER)
+    _ReadWriteBarrier();
+#endif
+}
 
 /* static in a program's own C; external in cpu.c, which compiles this
    header once for the JIT's library. */
@@ -1088,12 +1109,12 @@ GSLC_STATIC GSLC_INLINE void gslc_ghash_reduce(uint64_t v0, uint64_t v1, uint64_
     return 16 * nb;
 
 #if defined(__GNUC__) || defined(__clang__)
-GSLC_STATIC __attribute__((target("avx,aes,pclmul"))) GSLC_NOINLINE gs_i64
+GSLC_STATIC __attribute__((target("avx,aes,pclmul"))) GSLC_NOINLINE GSLC_ZERO_REGS gs_i64
 gslc_gcm_blocks6_avx(gs_u64 *rk, gs_i64 rounds, uint8_t *ctr, gs_u64 *hp, gs_u64 *y, uint8_t *p, gs_i64 nb,
                      gs_i64 decrypt) {
     GSLC_X_BODY
 }
-GSLC_STATIC __attribute__((target("sse4.1,aes,pclmul"))) GSLC_NOINLINE gs_i64
+GSLC_STATIC __attribute__((target("sse4.1,aes,pclmul"))) GSLC_NOINLINE GSLC_ZERO_REGS gs_i64
 gslc_gcm_blocks6_sse(gs_u64 *rk, gs_i64 rounds, uint8_t *ctr, gs_u64 *hp, gs_u64 *y, uint8_t *p, gs_i64 nb,
                      gs_i64 decrypt) {
     GSLC_X_BODY
@@ -1408,7 +1429,7 @@ GSLC_STATIC int gslc_cpu_avx2(void) {
         GSLC_CC_ST((d) + 32, _mm256_xor_si256(GSLC_CC_LD((d) + 32), _mm256_permute2x128_si256(q2, q3, sel))); \
     } while (0)
 
-GSLC_STATIC GSLC_CC_AVX2_TARGET GSLC_NOINLINE void
+GSLC_STATIC GSLC_CC_AVX2_TARGET GSLC_NOINLINE GSLC_ZERO_REGS void
 gslc_chacha20_avx2(const uint32_t *s, uint8_t *p, gs_i64 n8) {
     const __m256i rot16 = _mm256_set_epi8(13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2,
                                           13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2);
@@ -1546,15 +1567,17 @@ GSLC_STATIC gs_i64 gslc_chacha20_blocks(uint8_t *key, gs_u32 counter, uint8_t *n
 #if GSLC_CC_AVX2
     if (data.len >= 512 && gslc_cpu_avx2()) {
         gslc_chacha20_avx2(s, data.data, data.len / 512);
+        gslc_zeroize_raw(s, sizeof(s));
         return data.len / 512 * 512;
     }
 #elif GSLC_CC_NEON
     if (data.len >= 256) {
         gslc_chacha20_neon(s, data.data, data.len / 256);
+        gslc_zeroize_raw(s, sizeof(s));
         return data.len / 256 * 256;
     }
 #endif
-    (void)s;
+    gslc_zeroize_raw(s, sizeof(s));
     return 0;
 }
 
@@ -1939,7 +1962,7 @@ GSLC_STATIC void gslc_chacha_block(const uint32_t *s, uint8_t *out) {
 /* n8 batches of 512 bytes at p: ChaCha20 from s (counter s[12]) and
    Poly1305 into st over the ciphertext, the 32 blocks of a batch spread
    over its ten double rounds. */
-GSLC_STATIC __attribute__((target("avx2,bmi2"))) GSLC_NOINLINE void
+GSLC_STATIC __attribute__((target("avx2,bmi2"))) GSLC_NOINLINE GSLC_ZERO_REGS void
 gslc_ccp_avx2(const uint32_t *s, struct gslc_poly *st, uint8_t *p, gs_i64 n8, int decrypt) {
     const __m256i rot16 = _mm256_set_epi8(13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2,
                                           13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2);
@@ -2173,13 +2196,157 @@ lengths:
         t = (gslc_u128)g0 + gslc_le64(b0 + 16);
         g0 = (uint64_t)t;
         g1 = g1 + gslc_le64(b0 + 24) + (uint64_t)(t >> 64);
-        for (i = 0; i < 64; i++) b0[i] = 0;
+        gslc_zeroize_raw(b0, sizeof(b0));
+        gslc_zeroize_raw(s0, sizeof(s0));
     }
     for (i = 0; i < 8; i++) {
         tag[i] = (uint8_t)(g0 >> (8 * i));
         tag[8 + i] = (uint8_t)(g1 >> (8 * i));
     }
-    for (i = 0; i < 64; i++) blk[i] = 0;
+    gslc_zeroize_raw(blk, sizeof(blk));
+    gslc_zeroize_raw(s, sizeof(s));
+    gslc_zeroize_raw(&st, sizeof(st));
+    return 16;
+#elif defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
+    /* MSVC x64: AVX2 ChaCha20 (via gslc_chacha20_blocks) + 64-bit Poly1305
+       using _umul128 and _addcarry_u64. */
+    uint32_t s[16];
+    uint8_t blk[64], lens[16];
+    uint64_t h0 = 0, h1 = 0, h2 = 0, r0, r1, s1, otk_s0, otk_s1;
+    uint64_t g0, g1, g2, m;
+    int64_t done = 0, off;
+    int i;
+    unsigned char cy;
+    s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574;
+    for (i = 0; i < 8; i++) s[4 + i] = gslc_le32(key + 4 * i);
+    s[12] = 0;
+    for (i = 0; i < 3; i++) s[13 + i] = gslc_le32(nonce + 4 * i);
+#define GSLC_MSVC_CHACHA_BLK(st_in, out_buf)                                           \
+    do {                                                                               \
+        uint32_t x_[16];                                                               \
+        int k_;                                                                        \
+        for (k_ = 0; k_ < 16; k_++) x_[k_] = (st_in)[k_];                              \
+        for (k_ = 0; k_ < 10; k_++) {                                                  \
+            uint32_t t_;                                                               \
+            x_[0]+=x_[4]; t_=x_[12]^x_[0]; x_[12]=(t_<<16)|(t_>>16);                   \
+            x_[8]+=x_[12]; t_=x_[4]^x_[8]; x_[4]=(t_<<12)|(t_>>20);                    \
+            x_[0]+=x_[4]; t_=x_[12]^x_[0]; x_[12]=(t_<<8)|(t_>>24);                    \
+            x_[8]+=x_[12]; t_=x_[4]^x_[8]; x_[4]=(t_<<7)|(t_>>25);                     \
+            x_[1]+=x_[5]; t_=x_[13]^x_[1]; x_[13]=(t_<<16)|(t_>>16);                   \
+            x_[9]+=x_[13]; t_=x_[5]^x_[9]; x_[5]=(t_<<12)|(t_>>20);                    \
+            x_[1]+=x_[5]; t_=x_[13]^x_[1]; x_[13]=(t_<<8)|(t_>>24);                    \
+            x_[9]+=x_[13]; t_=x_[5]^x_[9]; x_[5]=(t_<<7)|(t_>>25);                     \
+            x_[2]+=x_[6]; t_=x_[14]^x_[2]; x_[14]=(t_<<16)|(t_>>16);                   \
+            x_[10]+=x_[14]; t_=x_[6]^x_[10]; x_[6]=(t_<<12)|(t_>>20);                  \
+            x_[2]+=x_[6]; t_=x_[14]^x_[2]; x_[14]=(t_<<8)|(t_>>24);                    \
+            x_[10]+=x_[14]; t_=x_[6]^x_[10]; x_[6]=(t_<<7)|(t_>>25);                   \
+            x_[3]+=x_[7]; t_=x_[15]^x_[3]; x_[15]=(t_<<16)|(t_>>16);                   \
+            x_[11]+=x_[15]; t_=x_[7]^x_[11]; x_[7]=(t_<<12)|(t_>>20);                  \
+            x_[3]+=x_[7]; t_=x_[15]^x_[3]; x_[15]=(t_<<8)|(t_>>24);                    \
+            x_[11]+=x_[15]; t_=x_[7]^x_[11]; x_[7]=(t_<<7)|(t_>>25);                   \
+            x_[0]+=x_[5]; t_=x_[15]^x_[0]; x_[15]=(t_<<16)|(t_>>16);                   \
+            x_[10]+=x_[15]; t_=x_[5]^x_[10]; x_[5]=(t_<<12)|(t_>>20);                  \
+            x_[0]+=x_[5]; t_=x_[15]^x_[0]; x_[15]=(t_<<8)|(t_>>24);                    \
+            x_[10]+=x_[15]; t_=x_[5]^x_[10]; x_[5]=(t_<<7)|(t_>>25);                   \
+            x_[1]+=x_[6]; t_=x_[12]^x_[1]; x_[12]=(t_<<16)|(t_>>16);                   \
+            x_[11]+=x_[12]; t_=x_[6]^x_[11]; x_[6]=(t_<<12)|(t_>>20);                  \
+            x_[1]+=x_[6]; t_=x_[12]^x_[1]; x_[12]=(t_<<8)|(t_>>24);                    \
+            x_[11]+=x_[12]; t_=x_[6]^x_[11]; x_[6]=(t_<<7)|(t_>>25);                   \
+            x_[2]+=x_[7]; t_=x_[13]^x_[2]; x_[13]=(t_<<16)|(t_>>16);                   \
+            x_[8]+=x_[13]; t_=x_[7]^x_[8]; x_[7]=(t_<<12)|(t_>>20);                    \
+            x_[2]+=x_[7]; t_=x_[13]^x_[2]; x_[13]=(t_<<8)|(t_>>24);                    \
+            x_[8]+=x_[13]; t_=x_[7]^x_[8]; x_[7]=(t_<<7)|(t_>>25);                     \
+            x_[3]+=x_[4]; t_=x_[14]^x_[3]; x_[14]=(t_<<16)|(t_>>16);                   \
+            x_[9]+=x_[14]; t_=x_[4]^x_[9]; x_[4]=(t_<<12)|(t_>>20);                    \
+            x_[3]+=x_[4]; t_=x_[14]^x_[3]; x_[14]=(t_<<8)|(t_>>24);                    \
+            x_[9]+=x_[14]; t_=x_[4]^x_[9]; x_[4]=(t_<<7)|(t_>>25);                     \
+        }                                                                              \
+        for (k_ = 0; k_ < 16; k_++) {                                                  \
+            uint32_t v_ = x_[k_] + (st_in)[k_];                                        \
+            (out_buf)[4*k_] = (uint8_t)v_; (out_buf)[4*k_+1] = (uint8_t)(v_ >> 8);     \
+            (out_buf)[4*k_+2] = (uint8_t)(v_ >> 16); (out_buf)[4*k_+3] = (uint8_t)(v_ >> 24); \
+        }                                                                              \
+    } while (0)
+#define GSLC_MSVC_POLY_STEP(ptr)                                                       \
+    do {                                                                               \
+        uint64_t p0l_, p0h_, p1l_, p1h_, d0l_, d0h_, d1l_, d1h_, c_;                   \
+        unsigned char c0_;                                                             \
+        c0_ = _addcarry_u64(0, h0, gslc_le64((ptr)), &h0);                             \
+        c0_ = _addcarry_u64(c0_, h1, gslc_le64((ptr) + 8), &h1);                       \
+        h2 += (uint64_t)c0_ + 1;                                                       \
+        p0l_ = _umul128(h0, r0, &p0h_);                                                \
+        p1l_ = _umul128(h1, s1, &p1h_);                                                \
+        c0_ = _addcarry_u64(0, p0l_, p1l_, &d0l_);                                     \
+        (void)_addcarry_u64(c0_, p0h_, p1h_, &d0h_);                                   \
+        p0l_ = _umul128(h0, r1, &p0h_);                                                \
+        p1l_ = _umul128(h1, r0, &p1h_);                                                \
+        c0_ = _addcarry_u64(0, p0l_, p1l_, &d1l_);                                     \
+        (void)_addcarry_u64(c0_, p0h_, p1h_, &d1h_);                                   \
+        c0_ = _addcarry_u64(0, d1l_, h2 * s1, &d1l_);                                  \
+        (void)_addcarry_u64(c0_, d1h_, 0, &d1h_);                                      \
+        h2 = h2 * r0;                                                                  \
+        h0 = d0l_;                                                                     \
+        c0_ = _addcarry_u64(0, d1l_, d0h_, &h1);                                       \
+        (void)_addcarry_u64(c0_, d1h_, 0, &d1h_);                                      \
+        h2 += d1h_;                                                                    \
+        c_ = (h2 >> 2) + (h2 & ~(uint64_t)3);                                          \
+        h2 &= 3;                                                                       \
+        c0_ = _addcarry_u64(0, h0, c_, &h0);                                           \
+        c0_ = _addcarry_u64(c0_, h1, 0, &h1);                                          \
+        h2 += c0_;                                                                     \
+    } while (0)
+#define GSLC_MSVC_POLY_PAD(buf_ptr, buf_len)                                           \
+    do {                                                                               \
+        const uint8_t *bp_ = (buf_ptr);                                                \
+        int64_t bl_ = (buf_len);                                                       \
+        for (; bl_ >= 16; bl_ -= 16, bp_ += 16) { GSLC_MSVC_POLY_STEP(bp_); }          \
+        if (bl_ > 0) {                                                                 \
+            uint8_t pad_[16] = {0};                                                    \
+            int64_t j_;                                                                \
+            for (j_ = 0; j_ < bl_; j_++) pad_[j_] = bp_[j_];                           \
+            GSLC_MSVC_POLY_STEP(pad_);                                                 \
+        }                                                                              \
+    } while (0)
+    GSLC_MSVC_CHACHA_BLK(s, blk);
+    r0 = gslc_le64(blk) & 0x0ffffffc0fffffffULL;
+    r1 = gslc_le64(blk + 8) & 0x0ffffffc0ffffffcULL;
+    s1 = r1 + (r1 >> 2);
+    otk_s0 = gslc_le64(blk + 16);
+    otk_s1 = gslc_le64(blk + 24);
+    GSLC_MSVC_POLY_PAD(aad.data, aad.len);
+    if (decrypt) GSLC_MSVC_POLY_PAD(data.data, data.len);
+    s[12] = 1;
+    done = gslc_chacha20_blocks(key, 1, nonce, data);
+    s[12] += (uint32_t)(done / 64);
+    for (off = done; off < data.len; off += 64, s[12]++) {
+        int64_t k, n = data.len - off < 64 ? data.len - off : 64;
+        GSLC_MSVC_CHACHA_BLK(s, blk);
+        for (k = 0; k < n; k++) data.data[off + k] ^= blk[k];
+    }
+    if (!decrypt) GSLC_MSVC_POLY_PAD(data.data, data.len);
+    for (i = 0; i < 8; i++) {
+        lens[i] = (uint8_t)((uint64_t)aad.len >> (8 * i));
+        lens[8 + i] = (uint8_t)((uint64_t)data.len >> (8 * i));
+    }
+    GSLC_MSVC_POLY_STEP(lens);
+    cy = _addcarry_u64(0, h0, 5, &g0);
+    cy = _addcarry_u64(cy, h1, 0, &g1);
+    g2 = h2 + cy;
+    m = 0 - (g2 >> 2);
+    g0 = (h0 & ~m) | (g0 & m);
+    g1 = (h1 & ~m) | (g1 & m);
+    cy = _addcarry_u64(0, g0, otk_s0, &g0);
+    (void)_addcarry_u64(cy, g1, otk_s1, &g1);
+    for (i = 0; i < 8; i++) {
+        tag[i] = (uint8_t)(g0 >> (8 * i));
+        tag[8 + i] = (uint8_t)(g1 >> (8 * i));
+    }
+    gslc_zeroize_raw(blk, sizeof(blk));
+    gslc_zeroize_raw(s, sizeof(s));
+    otk_s0 = otk_s1 = r0 = r1 = s1 = h0 = h1 = h2 = 0;
+#undef GSLC_MSVC_POLY_PAD
+#undef GSLC_MSVC_POLY_STEP
+#undef GSLC_MSVC_CHACHA_BLK
     return 16;
 #else
     (void)key; (void)nonce; (void)aad; (void)data; (void)tag; (void)decrypt;
@@ -2523,17 +2690,9 @@ GSLC_STATIC gs_i64 gslc_sha512_avx2(gs_u64 *st, sl_u8 p) { (void)st; (void)p; re
 #endif
 
 /* Dead-store-elimination-proof zeroization for secret byte slices and u64
-   key schedules. */
+   key schedules, plus optimization barriers and stack scrubbing. */
 GSLC_STATIC void gslc_zeroize(sl_u8 buf) {
-    if (!buf.data || buf.len <= 0) return;
-    volatile uint8_t *p = (volatile uint8_t *)buf.data;
-    gs_i64 i;
-    for (i = 0; i < buf.len; i++) p[i] = 0;
-#if defined(__GNUC__) || defined(__clang__)
-    __asm__ __volatile__("" : : "r"(buf.data) : "memory");
-#elif defined(_MSC_VER)
-    _ReadWriteBarrier();
-#endif
+    gslc_zeroize_raw(buf.data, buf.len > 0 ? (size_t)buf.len : 0);
 }
 
 GSLC_STATIC void gslc_zeroize_u64(gs_u64 *p, gs_i64 n) {
@@ -2545,6 +2704,31 @@ GSLC_STATIC void gslc_zeroize_u64(gs_u64 *p, gs_i64 n) {
     __asm__ __volatile__("" : : "r"(p) : "memory");
 #elif defined(_MSC_VER)
     _ReadWriteBarrier();
+#endif
+}
+
+GSLC_STATIC GSLC_NOINLINE void gslc_scrub_stack_1024(void) {
+    uint8_t scrub[1024];
+    gslc_zeroize_raw(scrub, sizeof(scrub));
+}
+
+GSLC_STATIC GSLC_INLINE uint32_t gslc_barrier_u32(uint32_t v) {
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+    __asm__ __volatile__("" : "+r"(v) : : );
+    return v;
+#else
+    volatile uint32_t tmp = v;
+    return tmp;
+#endif
+}
+
+GSLC_STATIC GSLC_INLINE uint64_t gslc_barrier_u64(uint64_t v) {
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+    __asm__ __volatile__("" : "+r"(v) : : );
+    return v;
+#else
+    volatile uint64_t tmp = v;
+    return tmp;
 #endif
 }
 
