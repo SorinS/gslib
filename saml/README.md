@@ -134,6 +134,7 @@ is never delivered to a location that fails the check.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.saml;
 import gslib.saml.metadata;
 import gslib.saml.logout;

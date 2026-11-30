@@ -13,6 +13,7 @@ function of its function list.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
 
@@ -142,7 +143,7 @@ against a fresh SoftHSM token.
 - `templates.goose`: attribute templates, mechanism parameters and constants, with no module needed.
 - `token_info.goose`: a module's slots, tokens and mechanisms; its header says how to make a SoftHSM token to try them on.
 - `objects.goose`: logging in, finding objects by template, reading and changing attributes.
-- `sign_verify.goose`: RSA and P-256 key pairs made on the token, signing and verifying, and checking with crypto/bignum.
+- `sign_verify.goose`: RSA and P-256 key pairs made on the token, signing and verifying, and checking with crypto.bignum.
 - `aes_encrypt.goose`: an AES key kept on the token: GCM, CBC in pieces, wrapping and unwrapping a key.
 - `p11_keys.goose`: the p11 layer: Module, Slot, Session, Object, signing, encryption and ECDH.
 - `signer.goose`: a key pair on the token signing a certificate, a CSR and a JWT through `p11::sign_data`, each checked with the public key alone.
@@ -155,7 +156,7 @@ each on a fresh SoftHSM2 token made by `softhsm2-util`; without SoftHSM2
 the tests are skipped. The Ed25519 checks need SoftHSM 2.6 or later, the
 first with CKM_EDDSA: 2.5 (Ubuntu 20.04's) refuses the key pair with
 `CKR_MECHANISM_INVALID`. Each cryptographic result is checked with
-crypto/bignum, an implementation of its own:
+crypto.bignum, an implementation of its own:
 
 | Test | What |
 |---|---|

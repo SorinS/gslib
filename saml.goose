@@ -42,7 +42,7 @@ import encoding.xml.enc;
 import crypto.x509;
 import crypto.x509.keys;
 import crypto.bignum;
-import entropy;
+import crypto.entropy;
 import crypto.bignum.ec;
 import compress;
 import compress.flate;

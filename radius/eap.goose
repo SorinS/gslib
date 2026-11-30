@@ -27,7 +27,7 @@ import std;
 import crypto.bignum;
 import crypto.bignum.md5;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 import crypto.tls;
 import crypto.tls.handshake;
 import crypto.x509;

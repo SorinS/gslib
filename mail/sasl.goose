@@ -26,7 +26,7 @@ import mail;
 import crypto.bignum;
 import crypto.bignum.hmac;
 import crypto.bignum.kdf;
-import entropy;
+import crypto.entropy;
 import ntlm;
 import ntlm.messages;
 import ntlm.client;

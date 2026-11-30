@@ -12,6 +12,7 @@
 // by a newer one.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.dns;
 import gslib.dns.msg;
 import gslib.dns.edns;

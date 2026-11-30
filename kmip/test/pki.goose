@@ -11,6 +11,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.kmip;
 import gslib.kmip.client;
 import gslib.kmip.client_pki;
@@ -18,10 +19,10 @@ import gslib.kmip.local;
 import gslib.kmip.server;
 import gslib.kmip.server_pki;
 import gslib.kmip.split;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.crypto.x509.pkcs12;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.x509.pkcs12;
 
 let EMPTY = kmip::attrs();
 

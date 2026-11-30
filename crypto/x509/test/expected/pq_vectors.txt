@@ -1,2 +1,0 @@
-23 certificates, 16 path cases
-pq keys and certificates: 283 checks, 0 failed

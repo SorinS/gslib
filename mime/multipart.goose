@@ -34,7 +34,7 @@ namespace multipart;
 import std;
 import dictionary;
 import mime;
-import entropy;
+import crypto.entropy;
 import mime.textproto;
 import mime.quotedprintable;
 

@@ -3,12 +3,13 @@
 // then the responder certificate it carries, whether the ResponderID
 // names the CA, the signature by the CA, and the whole check for the leaf
 // at a fixed time; 1 an OCSP request parsed. The CA and leaf are those of
-// crypto/x509/test/vectors/ocsp.txt.
+// goose-crypto's x509/test/vectors/ocsp.txt.
 
 import std;
 import gslib from "../..";
-import gslib.crypto.x509;
-import gslib.crypto.x509.ocsp;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.x509;
+import crypto.x509.ocsp;
 
 let NOW: i64 = 1793034360;
 
@@ -48,7 +49,7 @@ export fn fuzz_one(data: const u8[:]) -> i32 {
 }
 
 fn main() {
-    let text = embed_file("../../crypto/x509/test/vectors/ocsp.txt");
+    let text = embed_file("../../../goose-crypto.git/x509/test/vectors/ocsp.txt");
     for line in split(text, '\n') {
         let w = split(line, ' ');
         if w.len < 3 || w[0] != "cert" { continue; }

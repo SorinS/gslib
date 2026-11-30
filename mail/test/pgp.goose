@@ -22,15 +22,16 @@
 //     decrypt with a max_size of their own.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.compress;
 import gslib.compress.deflate;
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.armor;
-import gslib.crypto.openpgp.packet;
-import gslib.crypto.openpgp.key;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.message;
-import gslib.crypto.openpgp.keygen;
+import gslib.openpgp;
+import gslib.openpgp.armor;
+import gslib.openpgp.packet;
+import gslib.openpgp.key;
+import gslib.openpgp.keyring;
+import gslib.openpgp.message;
+import gslib.openpgp.keygen;
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.pgp;

@@ -3,7 +3,7 @@
 // AUTHENTICATE, VERSION) and their flags (ntlm/messages.goose); NTOWFv2,
 // the NTLMv2 response and its session key, KEY_EXCH, the MIC over the
 // three messages, channel bindings and the target name
-// (ntlm/crypto.goose); an initiator (ntlm/client.goose) and an acceptor
+// (ntlm/ntlm_crypto.goose); an initiator (ntlm/client.goose) and an acceptor
 // that finds the user's NT hash through a block (ntlm/server.goose);
 // session security with extended session security: signing and sealing
 // with HMAC-MD5 and RC4 and sequence numbers, as GSS wrap, unwrap and MIC

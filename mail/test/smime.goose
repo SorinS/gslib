@@ -23,12 +23,13 @@
 //     encrypted; and the messages openssl made (smime/pq/ossl-*.eml).
 import std;
 import gslib from "../..";
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.pool;
-import gslib.crypto.x509.cms;
-import gslib.crypto.x509.cms_env;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.pool;
+import crypto.x509.cms;
+import crypto.x509.cms_env;
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.smime;

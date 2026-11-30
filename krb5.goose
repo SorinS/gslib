@@ -3,7 +3,7 @@
 // Microsoft's PAC (MS-PAC). This module holds the protocol's numbers and
 // error codes, which every other module shares.
 //
-//   krb5.crypto     the encryption types (RFC 3961, 3962, 4757, 8009)
+//   krb5.krb5_crypto     the encryption types (RFC 3961, 3962, 4757, 8009)
 //   krb5.messages   the ASN.1 messages (RFC 4120 §5), encoded and read
 //   krb5.keytab     MIT keytab files
 //   krb5.ccache     MIT credential caches (FILE: formats 3 and 4)

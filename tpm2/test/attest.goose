@@ -8,15 +8,16 @@
 // ActivateCredential would, the integrity HMAC and the Name binding included.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;
 import gslib.tpm2.attest;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.rsa;
-import gslib.crypto.bignum.ec;
-import gslib.crypto.bignum.aes;
-import gslib.crypto.bignum.modes;
+import crypto.bignum;
+import crypto.bignum.rsa;
+import crypto.bignum.ec;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
 import vectors;
 import known;
 

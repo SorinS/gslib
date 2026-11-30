@@ -15,7 +15,7 @@ namespace ntlm;
 
 import std;
 import base64;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import crypto.bignum;
 import crypto.bignum.hmac;

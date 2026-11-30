@@ -7,17 +7,18 @@
 //   1  EnvelopedData / AuthEnvelopedData decrypted (cms_decrypt and
 //      cms_decrypt_legacy) by bob's P-256 key (ECDH key agreement).
 //   2  the same by grace-kem's ML-KEM-512 key (KEMRecipientInfo).
-// Keys and certificates from crypto/x509/test/cms_smime. RSA recipients
+// Keys and certificates from goose-crypto's x509/test/cms_smime. RSA recipients
 // are not tried: a bad PKCS #1 v1.5 block decrypts to a random key, which
 // would make the target nondeterministic.
 
 import std;
 import gslib from "../..";
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.cms;
-import gslib.crypto.x509.cms_env;
-import gslib.encoding.asn1;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.cms;
+import crypto.x509.cms_env;
+import crypto.asn1;
 
 var bob_cert = x509::empty_cert();
 var bob_key = x509::empty_key();
@@ -79,8 +80,8 @@ export fn fuzz_one(data: const u8[:]) -> i32 {
 
 fn main() {
     for path in [0, 1] {
-        let text = if path == 0 { embed_file("../../crypto/x509/test/cms_smime/vectors.txt") }
-                   else { embed_file("../../crypto/x509/test/cms_smime/pq_vectors.txt") };
+        let text = if path == 0 { embed_file("../../../goose-crypto.git/x509/test/cms_smime/vectors.txt") }
+                   else { embed_file("../../../goose-crypto.git/x509/test/cms_smime/pq_vectors.txt") };
         for line in split(text, '\n') {
             let w = split(line, ' ');
             if w.len < 4 || w[0] != "key" { continue; }

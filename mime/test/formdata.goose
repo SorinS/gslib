@@ -10,11 +10,12 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mime;
 import gslib.mime.textproto;
 import gslib.mime.multipart;
 import gslib.mime.formdata;
-import gslib.entropy;
+import crypto.entropy;
 import gslib.sys;
 import tv;
 

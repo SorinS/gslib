@@ -6,11 +6,12 @@
 
 import std;
 import gslib from "../../..";
-import gslib.crypto.bignum;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.tls;
-import gslib.crypto.tls.session;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.bignum;
+import crypto.asn1;
+import crypto.x509;
+import crypto.tls;
+import crypto.tls.session;
 import gslib.net.http;
 import gslib.net.http.url;
 import gslib.net.http.cookie;

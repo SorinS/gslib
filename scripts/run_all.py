@@ -17,10 +17,9 @@ import time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 # Each library's directory, by its name.
-LIBS = {"entropy": "entropy", "asn1": "encoding/asn1", "bignum": "crypto/bignum", "x509": "crypto/x509", "tls": "crypto/tls",
-        "ssh": "crypto/ssh", "net": "net", "ldap": "net/ldap", "yaml": "encoding/yaml", "http": "net/http", "websocket": "websocket", "quic": "quic",
+LIBS = {"net": "net", "ldap": "net/ldap", "yaml": "encoding/yaml", "http": "net/http",
         "compress": "compress", "mime": "mime", "krb5": "krb5", "jwx": "jwx",
-        "pkcs11": "pkcs11", "dns": "dns", "mail": "mail", "openpgp": "crypto/openpgp",
+        "pkcs11": "pkcs11", "dns": "dns", "mail": "mail", "openpgp": "openpgp",
         "acme": "acme", "oauth": "oauth", "tsp": "tsp", "est": "est", "scep": "scep", "ntlm": "ntlm", "saml": "saml",
         "xml": "encoding/xml", "cbor": "encoding/cbor", "hex": "encoding/hex", "webauthn": "webauthn",
         "tpm2": "tpm2", "radius": "radius", "smb": "smb", "kmip": "kmip", "regex": "regex", "service": "service", "sys": "sys", "sspi": "sspi"}

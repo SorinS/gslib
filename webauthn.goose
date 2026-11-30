@@ -10,7 +10,7 @@
 // algorithm against the RP's list, and the attestation statement by its
 // format (webauthn/register.goose: none, packed, fido-u2f, tpm,
 // android-key, apple), its certificates checked against roots the caller
-// trusts with crypto/x509. What comes out is the credential record the RP
+// trusts with goose-crypto's x509. What comes out is the credential record the RP
 // stores (Credential, which marshal_credential makes bytes of). An
 // authentication is checked against that record (§7.2): the same client
 // data checks, the RP ID's hash and flags, the signature over authData ||
@@ -41,7 +41,7 @@ import std;
 import json;
 import encoding.cbor;
 import encoding.cbor.cose;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import crypto.x509.keys;
 import crypto.x509.verify;
@@ -49,7 +49,7 @@ import crypto.x509.pool;
 import crypto.bignum;
 import crypto.bignum.sha256;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 import jwx;
 
 // --- Names ----------------------------------------------------------------------

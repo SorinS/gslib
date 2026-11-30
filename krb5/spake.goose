@@ -31,7 +31,7 @@
 namespace krb5;
 
 import std;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.ct;
 import crypto.bignum.mont;
@@ -41,8 +41,8 @@ import crypto.bignum.ed25519;
 import crypto.bignum.sha1;
 import crypto.bignum.sha256;
 import crypto.bignum.sha512;
-import entropy;
-import krb5.crypto;
+import crypto.entropy;
+import krb5.krb5_crypto;
 import krb5.messages;
 
 // A group: its number, its curve (edwards25519 or a NIST curve by bits),

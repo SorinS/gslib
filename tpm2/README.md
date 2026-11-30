@@ -9,8 +9,8 @@ verifier does without one. Six modules, all in namespace `tpm2`:
 tool, `goose-tpm`. The device transport reads and writes the TPM's
 character device through gslib's `sys`; tpm2 has no C of its own.
 
-Hashes, HMAC, AES-CFB, RSA-OAEP and ECDH are gslib's `crypto/bignum`;
-signatures are checked by `crypto/x509` (`verify_digest`, the key turned
+Hashes, HMAC, AES-CFB, RSA-OAEP and ECDH are goose-crypto's `bignum`;
+signatures are checked by `crypto.x509` (`verify_digest`, the key turned
 into a SubjectPublicKeyInfo); TCP is gslib's `net`.
 
 | What | Functions |
@@ -53,6 +53,7 @@ that does not fit is refused, never cut.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.transport;
 import gslib.tpm2.session;

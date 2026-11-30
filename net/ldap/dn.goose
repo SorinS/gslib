@@ -14,7 +14,7 @@ namespace ldap;
 
 import std;
 import net.ldap;
-import encoding.asn1;
+import crypto.asn1;
 
 let DN_MAX_AVAS: i64 = 512;
 

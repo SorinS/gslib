@@ -30,7 +30,7 @@ import crypto.x509.create;
 import crypto.x509.verify;
 import crypto.x509.pkcs12;
 import crypto.bignum.rsa;
-import encoding.asn1;
+import crypto.asn1;
 
 // --- Certificates' attributes ----------------------------------------------------
 

@@ -14,16 +14,17 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.pkinit;
-import gslib.encoding.asn1;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.ffdh;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.cms;
+import crypto.asn1;
+import crypto.bignum;
+import crypto.bignum.ffdh;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.cms;
 import tv;
 
 fn repeat(b: u8, n: i64) -> u8[>..] {

@@ -36,7 +36,7 @@ namespace krb5;
 
 import std;
 import os;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.hmac;
 import crypto.bignum.ffdh;
@@ -46,7 +46,7 @@ import crypto.x509.keys;
 import crypto.x509.cms;
 import crypto.x509.verify;
 import crypto.x509.pkcs12;
-import krb5.crypto;
+import krb5.krb5_crypto;
 import krb5.messages;
 import krb5.config;
 import krb5.fast;

@@ -8,6 +8,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.regex;
 
 // Seconds for the best of the runs of F: at least three runs and half a

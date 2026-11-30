@@ -31,17 +31,18 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tsp;
 import gslib.net;
 import gslib.net.http;
 import gslib.net.http.client;
 import gslib.net.http.fetch;
 import gslib.net.http.conn1;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.cms;
-import gslib.crypto.x509.pool;
-import gslib.encoding.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.cms;
+import crypto.x509.pool;
+import crypto.asn1;
 
 struct Options {
     data:        u8[..512]  = [],

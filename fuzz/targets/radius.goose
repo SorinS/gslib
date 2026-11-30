@@ -18,15 +18,16 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.radius;
 import gslib.radius.mschap;
 import gslib.radius.eap;
 import gslib.radius.server;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 
 let SECRET: const u8[:] = "testing123";
 let AUTH: const u8[:] = "0123456789abcdef";

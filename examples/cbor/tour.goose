@@ -1,7 +1,7 @@
 // tour: CBOR written deterministically, read back strictly, shown in
 // diagnostic notation; what the strict decoder refuses; and a COSE key
 // (the WebAuthn spec's ES256 test key) read, checked and turned into a
-// SubjectPublicKeyInfo for crypto/x509. With a FILE, its CBOR shown
+// SubjectPublicKeyInfo for goose-crypto's x509. With a FILE, its CBOR shown
 // instead (indefinite lengths allowed).
 //
 //   goose examples/cbor/tour.goose [-- FILE]
@@ -9,9 +9,10 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
-import gslib.encoding.asn1;
+import crypto.asn1;
 
 fn show(what: const u8[:], b: const u8[:], o: cbor::Options) {
     var doc: cbor::Node[>..] = [];

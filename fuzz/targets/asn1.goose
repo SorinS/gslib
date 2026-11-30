@@ -4,7 +4,8 @@
 
 import std;
 import gslib from "../..";
-import gslib.encoding.asn1;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.asn1;
 
 fn probe(buf: const u8[:], t: asn1::Tlv, ber: bool) {
     let _ = asn1::read_bool(buf, t, ber);

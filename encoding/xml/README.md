@@ -13,7 +13,7 @@ modules on it, in the same namespace:
 | `encoding.xml.enc` | XML Encryption 1.1: EncryptedData and EncryptedKey, AES-GCM (and AES-CBC to decrypt), RSA-OAEP (and RSA PKCS #1 v1.5 to decrypt), ECDH-ES with ConcatKDF and AES key wrap |
 
 Keys and certificates are gslib's `x509` (`x509::PrivateKey`,
-`x509::Cert`), the cryptography `crypto/bignum`'s.
+`x509::Cert`), the cryptography `crypto.bignum`'s.
 
 ## The parser
 
@@ -65,11 +65,12 @@ An error says what and where: `Error { code, offset, line, column, message }`.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.xml;
 import gslib.encoding.xml.dsig;
 import gslib.encoding.xml.enc;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 var d = xml::Doc { .. };                       // a root struct: a local
 let e = xml::parse(d, text);                   // or xml::parse(d, text, o) with xml::Options

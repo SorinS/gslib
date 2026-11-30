@@ -14,15 +14,15 @@ PYTHON  ?= python3
 GOOSE   ?= $(or $(shell command -v goose 2>/dev/null),$(abspath $(ROOT)/../goose.git/build/goose))
 export GOOSE
 
-LIBS    := asn1 bignum x509 tls ssh ldap yaml http websocket quic compress mime krb5 jwx pkcs11 dns mail openpgp acme oauth tsp xml est scep saml cbor hex webauthn ntlm tpm2 radius smb kmip regex
+LIBS    := ldap yaml http compress mime krb5 jwx pkcs11 dns mail openpgp acme oauth tsp xml est scep saml cbor hex webauthn ntlm tpm2 radius smb kmip regex
 
 # ------------------------------------------------------------------------------
 # Derived values
 # ------------------------------------------------------------------------------
 
 # A program is rebuilt when any of the package's sources changes.
-SOURCES := $(ROOT)/gslib.goose $(ROOT)/gslib.build $(ROOT)/net.goose $(ROOT)/websocket.goose $(ROOT)/quic.goose $(ROOT)/compress.goose $(ROOT)/mime.goose $(ROOT)/krb5.goose $(ROOT)/jwx.goose $(ROOT)/pkcs11.goose $(ROOT)/dns.goose $(ROOT)/mail.goose $(ROOT)/acme.goose $(ROOT)/oauth.goose $(ROOT)/tsp.goose $(ROOT)/est.goose $(ROOT)/scep.goose $(ROOT)/saml.goose $(ROOT)/webauthn.goose $(ROOT)/ntlm.goose $(ROOT)/tpm2.goose $(ROOT)/radius.goose $(ROOT)/smb.goose $(ROOT)/kmip.goose $(ROOT)/regex.goose \
-	$(shell find $(ROOT)/crypto $(ROOT)/encoding $(ROOT)/net $(ROOT)/websocket $(ROOT)/quic $(ROOT)/compress $(ROOT)/mime $(ROOT)/krb5 $(ROOT)/jwx $(ROOT)/pkcs11 $(ROOT)/dns $(ROOT)/mail $(ROOT)/acme $(ROOT)/oauth $(ROOT)/tsp $(ROOT)/est $(ROOT)/scep $(ROOT)/saml $(ROOT)/webauthn $(ROOT)/ntlm $(ROOT)/tpm2 $(ROOT)/radius $(ROOT)/smb $(ROOT)/kmip \
+SOURCES := $(ROOT)/gslib.goose $(ROOT)/gslib.build $(ROOT)/openpgp.goose $(ROOT)/net.goose $(ROOT)/compress.goose $(ROOT)/mime.goose $(ROOT)/krb5.goose $(ROOT)/jwx.goose $(ROOT)/pkcs11.goose $(ROOT)/dns.goose $(ROOT)/mail.goose $(ROOT)/acme.goose $(ROOT)/oauth.goose $(ROOT)/tsp.goose $(ROOT)/est.goose $(ROOT)/scep.goose $(ROOT)/saml.goose $(ROOT)/webauthn.goose $(ROOT)/ntlm.goose $(ROOT)/tpm2.goose $(ROOT)/radius.goose $(ROOT)/smb.goose $(ROOT)/kmip.goose $(ROOT)/regex.goose \
+	$(shell find $(ROOT)/openpgp $(ROOT)/tools $(ROOT)/encoding $(ROOT)/net $(ROOT)/compress $(ROOT)/mime $(ROOT)/krb5 $(ROOT)/jwx $(ROOT)/pkcs11 $(ROOT)/dns $(ROOT)/mail $(ROOT)/acme $(ROOT)/oauth $(ROOT)/tsp $(ROOT)/est $(ROOT)/scep $(ROOT)/saml $(ROOT)/webauthn $(ROOT)/ntlm $(ROOT)/tpm2 $(ROOT)/radius $(ROOT)/smb $(ROOT)/kmip \
 		\( -name '*.goose' -o -name '*.c' -o -name '*.build' \) \
 		-not -path '*/test/*' -not -path '*/examples/*')
 
@@ -30,15 +30,11 @@ SOURCES := $(ROOT)/gslib.goose $(ROOT)/gslib.build $(ROOT)/net.goose $(ROOT)/web
 PROGRAMS := \
 	goose-http:net/http/tools/http.goose \
 	goose-httpd:net/http/tools/httpd.goose \
-	goose-wscat:websocket/tools/wscat.goose \
-	goose-wsecho:websocket/tools/wsecho.goose \
-	goose-h3:quic/tools/h3.goose \
-	goose-h3d:quic/tools/h3d.goose \
-	goose-ssh:crypto/ssh/tools/ssh.goose \
-	goose-sshd:crypto/ssh/tools/sshd.goose \
-	goose-scp:crypto/ssh/tools/scp.goose \
-	goose-sftp-server:crypto/ssh/tools/sftp_server.goose \
-	goose-ssh-keygen:crypto/ssh/tools/keygen.goose \
+	goose-ssh:tools/ssh/ssh.goose \
+	goose-sshd:tools/ssh/sshd.goose \
+	goose-scp:tools/ssh/scp.goose \
+	goose-sftp-server:tools/ssh/sftp_server.goose \
+	goose-ssh-keygen:tools/ssh/keygen.goose \
 	goose-ldapsearch:net/ldap/tools/ldapsearch.goose \
 	goose-ldapmodify:net/ldap/tools/ldapmodify.goose \
 	goose-ldapdelete:net/ldap/tools/ldapdelete.goose \
@@ -50,7 +46,7 @@ PROGRAMS := \
 	goose-gss:krb5/tools/gss.goose \
 	goose-dig:dns/tools/dig.goose \
 	goose-dnsd:dns/tools/dnsd.goose \
-	goose-pgp:crypto/openpgp/tools/pgp.goose \
+	goose-pgp:openpgp/tools/pgp.goose \
 	goose-mail:mail/tools/mail.goose \
 	goose-acme:acme/tools/acme.goose \
 	goose-oauth:oauth/tools/oauth.goose \
@@ -72,8 +68,8 @@ prog_source = $(word 2,$(subst :, ,$(1)))
 BINARIES    := $(foreach p,$(PROGRAMS),$(BIN)/$(call prog_name,$(p))) $(BIN)/goose-ldapadd
 
 # Every tool and example with a main, for check.
-CHECKED := $(shell cd $(ROOT) && grep -l '^fn main' */*/tools/*.goose examples/*/*.goose \
-	websocket/tools/*.goose quic/tools/*.goose compress/tools/*.goose mime/tools/*.goose krb5/tools/*.goose jwx/tools/*.goose pkcs11/tools/*.goose dns/tools/*.goose mail/tools/*.goose acme/tools/*.goose oauth/tools/*.goose tsp/tools/*.goose est/tools/*.goose scep/tools/*.goose saml/tools/*.goose webauthn/tools/*.goose ntlm/tools/*.goose tpm2/tools/*.goose radius/tools/*.goose smb/tools/*.goose kmip/tools/*.goose fuzz/targets/*.goose)
+CHECKED := $(shell cd $(ROOT) && grep -l '^fn main' */*/tools/*.goose tools/*/*.goose openpgp/tools/*.goose examples/*/*.goose \
+	compress/tools/*.goose mime/tools/*.goose krb5/tools/*.goose jwx/tools/*.goose pkcs11/tools/*.goose dns/tools/*.goose mail/tools/*.goose acme/tools/*.goose oauth/tools/*.goose tsp/tools/*.goose est/tools/*.goose scep/tools/*.goose saml/tools/*.goose webauthn/tools/*.goose ntlm/tools/*.goose tpm2/tools/*.goose radius/tools/*.goose smb/tools/*.goose kmip/tools/*.goose fuzz/targets/*.goose)
 
 # ------------------------------------------------------------------------------
 # Helpers
@@ -160,9 +156,9 @@ test-native: ## Run the unit tests, also built with the C compiler
 	$(call echo,"Running unit tests and native builds")
 	cd $(ROOT) && $(PYTHON) scripts/run_all.py --native
 
-# test-asn1, test-bignum, ... (scripts/run_all.py refuses a name not in
+# test-net, test-http, ... (scripts/run_all.py refuses a name not in
 # LIBS). Not .PHONY: make looks for no pattern rule for a phony target.
-test-%: ## Run one library's unit tests: test-entropy test-asn1 test-bignum test-x509 test-tls test-ssh test-net test-ldap test-yaml test-http test-websocket test-quic test-compress test-mime test-krb5 test-jwx test-pkcs11 test-dns test-mail test-openpgp test-acme test-oauth test-tsp test-xml test-est test-scep test-saml test-cbor test-hex test-webauthn test-ntlm test-tpm2 test-radius test-smb test-kmip test-regex test-service test-sys test-sspi
+test-%: ## Run one library's unit tests: test-net test-ldap test-yaml test-http test-compress test-mime test-krb5 test-jwx test-pkcs11 test-dns test-mail test-openpgp test-acme test-oauth test-tsp test-xml test-est test-scep test-saml test-cbor test-hex test-webauthn test-ntlm test-tpm2 test-radius test-smb test-kmip test-regex test-service test-sys test-sspi
 	$(call echo,"Running $* unit tests")
 	cd $(ROOT) && $(PYTHON) scripts/run_all.py --only $*
 
@@ -170,7 +166,7 @@ test-%: ## Run one library's unit tests: test-entropy test-asn1 test-bignum test
 # needs installed is in its library's README; a missing tool is skipped.
 
 .PHONY: interop
-interop: interop-http interop-h2spec interop-websocket interop-quic interop-tls interop-ssh interop-ldap interop-krb5 interop-pkcs11 interop-dns interop-mail interop-openpgp interop-acme interop-oauth interop-tsp interop-xml interop-est interop-scep interop-saml interop-webauthn interop-ntlm interop-tpm2 interop-radius interop-smb interop-kmip ## Run every live interop test
+interop: interop-http interop-h2spec interop-ssh interop-ldap interop-krb5 interop-pkcs11 interop-dns interop-mail interop-openpgp interop-acme interop-oauth interop-tsp interop-xml interop-est interop-scep interop-saml interop-webauthn interop-ntlm interop-tpm2 interop-radius interop-smb interop-kmip ## Run every live interop test
 
 .PHONY: interop-http
 interop-http: ## HTTP against curl, Go's net/http, Python, nghttp2
@@ -182,31 +178,10 @@ interop-h2spec: ## h2spec against goose-httpd, TLS and h2c (needs h2spec)
 	$(call echo,"h2spec")
 	cd $(ROOT)/net/http && $(PYTHON) scripts/h2spec.py
 
-# Docker (Linux): Autobahn|Testsuite and Python's websockets in containers,
-# on loopback only.
-.PHONY: interop-websocket
-interop-websocket: ## goose-wsecho against Autobahn's fuzzingclient and the client against its fuzzingserver (every case, whole and a frame at a time), both against Python's websockets (Docker)
-	$(call echo,"WebSocket against Autobahn and websockets")
-	cd $(ROOT)/websocket && $(PYTHON) scripts/interop.py
-
-# Docker (Linux): aioquic and quic-go in containers, their servers' UDP
-# ports on loopback only.
-.PHONY: interop-quic
-interop-quic: ## goose-h3 against aioquic (with and without Retry) and quic-go servers, their clients against goose-h3d (Docker)
-	$(call echo,"QUIC and HTTP/3 against aioquic and quic-go")
-	cd $(ROOT)/quic && $(PYTHON) scripts/interop.py
-
-.PHONY: interop-tls
-interop-tls: ## TLS against OpenSSL and Go's crypto/tls
-	$(call echo,"TLS interop: OpenSSL")
-	cd $(ROOT)/crypto/tls && $(PYTHON) scripts/live_interop.py
-	$(call echo,"TLS interop: Go")
-	cd $(ROOT)/crypto/tls && $(PYTHON) scripts/go_interop.py
-
 .PHONY: interop-ssh
 interop-ssh: ## SSH, SFTP and scp against OpenSSH and Go's x/crypto/ssh
 	$(call echo,"SSH interop")
-	cd $(ROOT)/crypto/ssh && $(PYTHON) scripts/interop.py
+	cd $(ROOT)/tools/ssh && $(PYTHON) interop.py
 
 .PHONY: interop-ldap
 interop-ldap: ## LDAP against OpenLDAP and go-ldap
@@ -237,7 +212,7 @@ interop-mail: ## SMTP, POP3 and IMAP against scripted servers, mailpit and dovec
 .PHONY: interop-openpgp
 interop-openpgp: ## OpenPGP against gpg, both ways (if installed)
 	$(call echo,"OpenPGP against gpg")
-	cd $(ROOT)/crypto/openpgp && $(PYTHON) scripts/interop.py
+	cd $(ROOT)/openpgp && $(PYTHON) scripts/interop.py
 
 .PHONY: interop-acme
 interop-acme: ## goose-acme against Pebble and OpenBao/Vault's PKI (each if installed), with goose-dnsd for dns-01
@@ -270,7 +245,7 @@ interop-krb5: ## Kerberos against MIT's KDC, kinit/kvno/klist, gss-client/gss-se
 	cd $(ROOT)/krb5 && $(PYTHON) scripts/interop.py
 
 .PHONY: differential
-differential: differential-http differential-x509 differential-compress differential-mime differential-jwx differential-dns differential-xml differential-cbor differential-tpm2 differential-regex ## Run every differential
+differential: differential-http differential-compress differential-mime differential-jwx differential-dns differential-xml differential-cbor differential-tpm2 differential-regex ## Run every differential
 
 .PHONY: differential-http
 differential-http: ## HTTP/1.1 parsing, URLs and HPACK against Go; gzip and deflate decoding against zlib
@@ -282,14 +257,6 @@ differential-http: ## HTTP/1.1 parsing, URLs and HPACK against Go; gzip and defl
 	cd $(ROOT)/net/http && $(PYTHON) scripts/flate_differential.py
 	$(call echo,"HPACK against x/net")
 	cd $(ROOT)/net/http && $(PYTHON) scripts/hpack_differential.py
-
-.PHONY: differential-x509
-differential-x509: ## Created certificates against openssl and Go; system roots against Go's rules
-	$(call echo,"Created certificates against openssl and Go")
-	cd $(ROOT)/crypto/x509 && $(PYTHON) scripts/check_created.py
-	cd $(ROOT)/crypto/x509 && $(PYTHON) scripts/check_curves.py
-	$(call echo,"System roots against Go's rules")
-	cd $(ROOT)/crypto/x509 && $(PYTHON) scripts/check_roots.py
 
 .PHONY: differential-compress
 differential-compress: ## compress against Go's compress/* and archive/*, zlib, bz2 and bzip2, xz

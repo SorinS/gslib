@@ -15,11 +15,12 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mime;
 import gslib.mime.encodedword;
 import gslib.mime.quotedprintable;
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.keyring;
+import gslib.openpgp;
+import gslib.openpgp.keyring;
 import gslib.mail;
 import gslib.mail.address;
 import gslib.mail.message;

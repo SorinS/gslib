@@ -8,7 +8,8 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.bignum;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.bignum;
 import gslib.net.http;
 import gslib.net.http.auth;
 

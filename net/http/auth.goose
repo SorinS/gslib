@@ -20,7 +20,7 @@ import crypto.bignum;
 import crypto.bignum.md5;
 import crypto.bignum.sha256;
 import crypto.bignum.sha512;
-import entropy;
+import crypto.entropy;
 
 // --- Challenges (§11.2, §11.6.1) -------------------------------------------
 

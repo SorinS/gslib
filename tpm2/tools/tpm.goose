@@ -37,14 +37,15 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.transport;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;
 import gslib.tpm2.policy;
 import gslib.tpm2.attest;
-import gslib.crypto.x509;
-import gslib.encoding.asn1;
+import crypto.x509;
+import crypto.asn1;
 
 struct Options {
     tpm:       u8[..256]  = [],

@@ -9,12 +9,13 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.xml;
 import gslib.encoding.xml.dsig;
 import gslib.encoding.xml.enc;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 
 let SAML = "urn:oasis:names:tc:SAML:2.0:assertion";
 

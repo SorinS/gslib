@@ -9,8 +9,9 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.tls;
+import crypto.tls.handshake;
 import gslib.net;
 
 // Writes `out` to the socket and empties it.

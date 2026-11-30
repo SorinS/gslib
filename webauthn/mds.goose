@@ -1,7 +1,7 @@
 // webauthn.mds: the FIDO Metadata Service's BLOB (MDS3, FIDO Metadata
 // Service v3.0 §3.1): a JWT whose header's x5c chains to the FIDO root
 // the caller gives (GlobalSign Root R3 for the real service), checked
-// with crypto/x509 and jwx, and whose payload lists the authenticators by
+// with goose-crypto's x509 and jwx, and whose payload lists the authenticators by
 // AAGUID: their metadata statements' attestation roots (what an RP trusts
 // a registration's x5c to), and their status reports. A lookup refuses an
 // authenticator whose reports hold REVOKED or a compromise
@@ -24,7 +24,7 @@ import json;
 import base64;
 import webauthn;
 import webauthn.register;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import jwx;
 import jwx.jwa;

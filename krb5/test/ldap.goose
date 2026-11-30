@@ -7,8 +7,9 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.keytab;
 import gslib.krb5.ccache;
@@ -18,7 +19,7 @@ import gslib.krb5.ndr;
 import gslib.krb5.directory;
 import gslib.net.ldap;
 import gslib.net.ldap.conn;
-import gslib.encoding.asn1;
+import crypto.asn1;
 import tv;
 
 let NOW = 1800000000;

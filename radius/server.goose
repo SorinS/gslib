@@ -24,7 +24,7 @@ namespace radius;
 import std;
 import crypto.bignum;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 import crypto.tls;
 import crypto.tls.handshake;
 

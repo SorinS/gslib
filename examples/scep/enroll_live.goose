@@ -12,13 +12,14 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.scep;
 import gslib.net.http.client;
 import gslib.net.http.fetch;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.encoding.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.asn1;
 
 fn main() {
     let a = args();

@@ -7,6 +7,7 @@
 // Prints only what disagrees, and a count.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.regex;
 
 fn is_word(c: u8) -> bool { ascii::is_alnum(c) || c == '_' }

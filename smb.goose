@@ -14,7 +14,7 @@
 //
 //   smb                 this module: commands, status codes, flags, the
 //                       SMB2 header, little-endian and UTF-16 helpers
-//   smb.crypto          the KDF, the session's keys, signing, the
+//   smb.smb_crypto          the KDF, the session's keys, signing, the
 //                       transform (encryption) and the preauth hash
 //   smb.messages        each request built, each response read
 //   smb.client          a connection: negotiate, login, trees, files

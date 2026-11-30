@@ -9,10 +9,11 @@
 //   goose examples/openpgp/sign_verify.goose
 import std;
 import gslib from "../..";
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.armor;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.message;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import gslib.openpgp;
+import gslib.openpgp.armor;
+import gslib.openpgp.keyring;
+import gslib.openpgp.message;
 
 // Test only: user ID "Test <test@example.com>", made by gpg, unprotected.
 let KEY = embed_file("test_key.asc");

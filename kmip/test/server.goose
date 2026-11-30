@@ -7,14 +7,15 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.kmip;
 import gslib.kmip.client;
 import gslib.kmip.local;
 import gslib.kmip.server;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.aes;
-import gslib.crypto.bignum.modes;
-import gslib.crypto.x509;
+import crypto.bignum;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
+import crypto.x509;
 
 var failures = 0;
 var checks = 0;

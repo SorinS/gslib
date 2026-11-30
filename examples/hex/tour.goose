@@ -8,9 +8,10 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.hex;
-import gslib.crypto.bignum.sha256;
-import gslib.entropy;
+import crypto.bignum.sha256;
+import crypto.entropy;
 
 fn main() {
     let a = args();

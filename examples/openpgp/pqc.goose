@@ -14,11 +14,12 @@
 //   goose examples/openpgp/pqc.goose
 import std;
 import gslib from "../..";
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.key;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.message;
-import gslib.crypto.openpgp.keygen;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import gslib.openpgp;
+import gslib.openpgp.key;
+import gslib.openpgp.keyring;
+import gslib.openpgp.message;
+import gslib.openpgp.keygen;
 
 fn must(what: const u8[:], e: i64) {
     if e != openpgp::OK {

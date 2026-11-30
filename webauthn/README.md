@@ -11,7 +11,7 @@ browser and passkey with.
 
 CBOR and COSE keys are gslib's `cbor` (`encoding/cbor`, strict: definite
 lengths, no duplicate keys, limits); certificates and chains are
-`crypto/x509`'s; signatures `crypto/bignum`'s through `cose`; JSON is the
+`crypto.x509`'s; signatures `crypto.bignum`'s through `cose`; JSON is the
 standard library's; MDS3's JWT is `jwx`'s.
 
 | Module | What |
@@ -53,7 +53,7 @@ this order, each failure its own error with `c.message` saying more:
   (an EC2 P-256 key that says RS256 is `ERR_KEY`);
 - the format, one this package does and the policy takes (`formats`),
   and its statement (below); then trust: the statement's certificates
-  checked against `roots` with crypto/x509 at `p.now` (the leaf first,
+  checked against `roots` with crypto.x509 at `p.now` (the leaf first,
   the rest as intermediates, any extended key usage) set `c.trusted`.
   None and self attestation are never trusted; `require_trusted` makes
   untrusted an error (`ERR_TRUST`). `roots` without `p.now` is `ERR_ARG`.
@@ -135,6 +135,7 @@ came after.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.webauthn;
 import gslib.webauthn.register;
 

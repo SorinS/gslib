@@ -18,17 +18,18 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.ssh;
-import gslib.crypto.ssh.keys;
-import gslib.crypto.ssh.cipher;
-import gslib.crypto.ssh.kex;
-import gslib.crypto.ssh.conn;
-import gslib.crypto.x509;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.ssh;
+import crypto.ssh.keys;
+import crypto.ssh.cipher;
+import crypto.ssh.kex;
+import crypto.ssh.conn;
+import crypto.x509;
 
-let ED_KEY = embed_file("../../crypto/ssh/test/vectors/key_ed25519");
-let ED_PUB = embed_file("../../crypto/ssh/test/vectors/key_ed25519.pub");
-let EC_PUB = embed_file("../../crypto/ssh/test/vectors/key_ecdsa256.pub");
-let RSA_PUB = embed_file("../../crypto/ssh/test/vectors/key_rsa2048.pub");
+let ED_KEY = embed_file("../../../goose-crypto.git/ssh/test/vectors/key_ed25519");
+let ED_PUB = embed_file("../../../goose-crypto.git/ssh/test/vectors/key_ed25519.pub");
+let EC_PUB = embed_file("../../../goose-crypto.git/ssh/test/vectors/key_ecdsa256.pub");
+let RSA_PUB = embed_file("../../../goose-crypto.git/ssh/test/vectors/key_rsa2048.pub");
 
 fn ed_key() -> ssh::PrivateKey {
     let k, e = ssh::parse_private_key(ED_KEY);

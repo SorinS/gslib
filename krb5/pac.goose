@@ -14,7 +14,7 @@
 namespace krb5;
 
 import std;
-import krb5.crypto;
+import krb5.krb5_crypto;
 import krb5.messages;
 import krb5.ndr;
 import krb5.service;

@@ -5,9 +5,10 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.x509;
-import gslib.crypto.x509.create;
-import gslib.encoding.asn1;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.x509;
+import crypto.x509.create;
+import crypto.asn1;
 
 export fn fuzz_one(data: const u8[:]) -> i32 {
     let r, e = x509::parse_csr(data);

@@ -12,7 +12,7 @@ namespace ldap;
 
 import std;
 import net.ldap;
-import encoding.asn1;
+import crypto.asn1;
 
 // Filter choices, the context tags of §4.5.1.
 let FILTER_AND:              u32 = 0;

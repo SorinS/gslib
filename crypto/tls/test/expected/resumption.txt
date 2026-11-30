@@ -1,1 +1,0 @@
-resumption: 70 checks, 0 failed

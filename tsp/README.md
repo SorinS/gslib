@@ -47,10 +47,11 @@ clock, plus the token's accuracy. Every failure has its error (`ERR_NONCE`,
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tsp;
 import gslib.net.http.client;
-import gslib.crypto.x509;
-import gslib.crypto.x509.pool;
+import crypto.x509;
+import crypto.x509.pool;
 
 let req, err = tsp::new_request(tsp::SHA256, data);       // a nonce, certReq true
 let query, qerr = tsp::request_der(req);

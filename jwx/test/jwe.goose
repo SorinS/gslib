@@ -11,6 +11,7 @@ import std;
 import os;
 import json;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;

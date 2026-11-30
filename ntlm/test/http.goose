@@ -6,15 +6,16 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.ntlm;
 import gslib.ntlm.messages;
-import gslib.ntlm.crypto;
+import gslib.ntlm.ntlm_crypto;
 import gslib.ntlm.http;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.hmac;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.bignum;
+import crypto.bignum.hmac;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 import tv;
 
 fn headers() {

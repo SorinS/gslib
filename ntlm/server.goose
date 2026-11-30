@@ -35,8 +35,8 @@
 namespace ntlm;
 
 import std;
-import entropy;
-import ntlm.crypto;
+import crypto.entropy;
+import ntlm.ntlm_crypto;
 import ntlm.messages;
 import ntlm.session;
 

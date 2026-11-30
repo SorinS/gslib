@@ -10,8 +10,9 @@
 //   goose examples/krb5/gss_context.goose
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.keytab;
 import gslib.krb5.ccache;

@@ -27,9 +27,9 @@ namespace krb5;
 
 import std;
 import os;
-import encoding.asn1;
-import entropy;
-import krb5.crypto;
+import crypto.asn1;
+import crypto.entropy;
+import krb5.krb5_crypto;
 import krb5.messages;
 import krb5.config;
 import krb5.transport;

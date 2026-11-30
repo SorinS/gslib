@@ -8,8 +8,9 @@ this package, gslib's libraries each carried their own copy.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.hex;
-import gslib.entropy;
+import crypto.entropy;
 
 fn main() {
     var key: u8[32] = [0; 32];

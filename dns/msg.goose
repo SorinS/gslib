@@ -21,7 +21,7 @@ import os;
 import dns;
 import dns.rdata;
 import dns.edns;
-import entropy;
+import crypto.entropy;
 
 // --- Records -------------------------------------------------------------------
 

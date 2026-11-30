@@ -34,7 +34,7 @@ import crypto.bignum.ec;
 import crypto.bignum.x25519;
 import crypto.bignum.x448;
 import crypto.bignum.sha256;
-import entropy;
+import crypto.entropy;
 import compress;
 import compress.flate;
 import compress.deflate;

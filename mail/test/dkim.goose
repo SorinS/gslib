@@ -5,14 +5,15 @@
 import std;
 import base64;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.dkim;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.sha1;
-import gslib.crypto.bignum.sha256;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.bignum;
+import crypto.bignum.sha1;
+import crypto.bignum.sha256;
+import crypto.x509;
+import crypto.x509.keys;
 
 var failures = 0;
 

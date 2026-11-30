@@ -14,8 +14,8 @@ import gslib.saml.sp;
 import gslib.saml.idp;
 import gslib.encoding.xml;
 import gslib.encoding.xml.dsig;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 var checks = 0;
 var failures = 0;

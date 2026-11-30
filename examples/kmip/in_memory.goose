@@ -10,12 +10,13 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.kmip;
 import gslib.kmip.client;
 import gslib.kmip.local;
 import gslib.kmip.messages;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.gcm;
+import crypto.bignum;
+import crypto.bignum.gcm;
 
 fn die<C>(c: const C&, what: const u8[:], e: i64) {
     if e != kmip::OK { print(what, ": ", kmip::describe(c, e)); exit(1); }

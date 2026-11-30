@@ -7,10 +7,11 @@
 // that whatever it answers is a CKR_ and not pkcs11's ERR_ENCODING.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.hmac;
-import gslib.entropy;
+import crypto.bignum;
+import crypto.bignum.hmac;
+import crypto.entropy;
 import hsm;
 import tv;
 

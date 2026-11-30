@@ -15,18 +15,19 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.armor;
-import gslib.crypto.openpgp.packet;
-import gslib.crypto.openpgp.key;
-import gslib.crypto.openpgp.sig;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.message;
-import gslib.crypto.openpgp.dump;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import gslib.openpgp;
+import gslib.openpgp.armor;
+import gslib.openpgp.packet;
+import gslib.openpgp.key;
+import gslib.openpgp.sig;
+import gslib.openpgp.keyring;
+import gslib.openpgp.message;
+import gslib.openpgp.dump;
 
-let V = "../../crypto/openpgp/test/vectors/";
+let V = "../../openpgp/test/vectors/";
 var KR = openpgp::Keyring { .. };
-let MSG = embed_file("../../crypto/openpgp/test/vectors/msg.txt");   // what the det*.sig vectors sign
+let MSG = embed_file("../../openpgp/test/vectors/msg.txt");   // what the det*.sig vectors sign
 
 // Whether an S2K at data[at..] is cheap to run.
 fn cheap_s2k(data: const u8[:], at: i64) -> bool {
@@ -128,9 +129,9 @@ export fn fuzz_one(data: const u8[:]) -> i32 {
 }
 
 fn main() {
-    let e1 = openpgp::add_keys(KR, embed_file("../../crypto/openpgp/test/vectors/ed.sec"));
-    let e2 = openpgp::add_keys(KR, embed_file("../../crypto/openpgp/test/vectors/rsa.pub"));
-    let e3 = openpgp::add_keys(KR, embed_file("../../crypto/openpgp/test/vectors/nist.pub"));
-    let e4 = openpgp::add_keys(KR, embed_file("../../crypto/openpgp/test/vectors/bp256.pub"));
-    let e5 = openpgp::add_keys(KR, embed_file("../../crypto/openpgp/test/vectors/ed448.pub"));
+    let e1 = openpgp::add_keys(KR, embed_file("../../openpgp/test/vectors/ed.sec"));
+    let e2 = openpgp::add_keys(KR, embed_file("../../openpgp/test/vectors/rsa.pub"));
+    let e3 = openpgp::add_keys(KR, embed_file("../../openpgp/test/vectors/nist.pub"));
+    let e4 = openpgp::add_keys(KR, embed_file("../../openpgp/test/vectors/bp256.pub"));
+    let e5 = openpgp::add_keys(KR, embed_file("../../openpgp/test/vectors/ed448.pub"));
 }

@@ -11,15 +11,16 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.spake;
 import gslib.krb5.fast;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.ec;
-import gslib.crypto.bignum.x25519;
-import gslib.crypto.bignum.ed25519;
+import crypto.bignum;
+import crypto.bignum.ec;
+import crypto.bignum.x25519;
+import crypto.bignum.ed25519;
 import tv;
 
 fn group_for(id: i64) -> krb5::SpakeGroup {

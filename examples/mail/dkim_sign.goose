@@ -9,11 +9,12 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.dkim;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 // RFC 8032 §7.1, test 1: the secret key (the seed), in base64.
 let TEST_SEED = "nWGxne/9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A=";

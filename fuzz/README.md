@@ -82,7 +82,8 @@ them. Without them the run stops at the first crash.
 
     import std;
     import gslib from "../..";
-    import gslib.encoding.asn1;
+    import crypto from "SorinS/goose-crypto@v0.9.5";
+    import crypto.asn1;
 
     export fn fuzz_one(data: const u8[:]) -> i32 {
         let t, ok = asn1::parse(data);

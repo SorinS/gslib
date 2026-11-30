@@ -22,16 +22,17 @@
 import std;
 import os;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.net.http;
 import gslib.net.http.conn1;
 import gslib.net.http.url;
 import gslib.net.http.hpack;
 import gslib.net.http.h2;
-import gslib.crypto.bignum;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
+import crypto.bignum;
+import crypto.asn1;
+import crypto.x509;
+import crypto.tls;
+import crypto.tls.handshake;
 import gslib.net;
 import gslib.sys;
 

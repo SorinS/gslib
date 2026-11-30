@@ -9,8 +9,9 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.smb;
-import gslib.smb.crypto;
+import gslib.smb.smb_crypto;
 
 fn unhex(s: const u8[:]) -> u8[>..] {
     var out: u8[>..] = [];

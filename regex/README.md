@@ -11,6 +11,7 @@ until then. A program imports one or the other, not both: both declare
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.regex;                     // instead of std's `import regex;`
 
 fn main() {

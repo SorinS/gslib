@@ -6,16 +6,17 @@
 // host key, and a JWT; each checked by the side that does not hold the key.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.ssh;
-import gslib.crypto.ssh.keys;
-import gslib.crypto.ssh.conn;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.ssh;
+import crypto.ssh.keys;
+import crypto.ssh.conn;
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;

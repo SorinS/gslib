@@ -25,14 +25,15 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.radius;
 import gslib.radius.mschap;
 import gslib.radius.eap;
 import gslib.radius.client;
-import gslib.encoding.asn1;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.x509;
+import crypto.asn1;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.x509;
 
 fn die(what: const u8[:]) { print("radtest: ", what); exit(2); }
 

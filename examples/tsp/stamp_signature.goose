@@ -11,13 +11,14 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tsp;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.crypto.x509.cms;
-import gslib.crypto.x509.pool;
-import gslib.encoding.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.x509.cms;
+import crypto.x509.pool;
+import crypto.asn1;
 
 let YEAR: i64 = 365 * 86400;
 

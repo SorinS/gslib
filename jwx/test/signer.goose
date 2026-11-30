@@ -8,14 +8,15 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;
 import gslib.jwx.jws;
 import gslib.jwx.jwt;
 import gslib.jwx.pem;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 import tv;
 
 // One algorithm with a key of kind held elsewhere: signed through the

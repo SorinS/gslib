@@ -15,8 +15,9 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.smb;
-import gslib.smb.crypto;
+import gslib.smb.smb_crypto;
 import gslib.smb.messages;
 
 let KEY32: const u8[:] = "0123456789abcdef0123456789abcdef";

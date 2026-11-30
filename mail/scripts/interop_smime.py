@@ -36,10 +36,10 @@ alone when it has no ML-DSA or ML-KEM).
 --write-vectors makes a new test PKI (test only: example.com and
 example.org addresses, keys made here for the tests and nothing else)
 and the fixed vectors the unit tests read: test/smime/ (certificates,
-keys, messages openssl made) and ../crypto/x509/test/cms_smime/vectors.txt,
+keys, messages openssl made) and goose-crypto's x509/test/cms_smime/vectors.txt (goose-crypto.git beside gslib.git),
 then the post-quantum ones. --write-pq-vectors makes those alone, leaving
 the others as they are: a PKI of its own (an ML-DSA-65 root) in
-test/smime/pq/ and ../crypto/x509/test/cms_smime/pq_vectors.txt.
+test/smime/pq/ and goose-crypto's x509/test/cms_smime/pq_vectors.txt.
 """
 
 import argparse
@@ -51,7 +51,7 @@ import sys
 import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
-X509_VECTORS = os.path.join(ROOT, "..", "crypto", "x509", "test", "cms_smime")
+X509_VECTORS = os.path.join(ROOT, "..", "..", "goose-crypto.git", "x509", "test", "cms_smime")
 only = None
 results = {"passed": 0, "failed": 0}
 skipped = []
@@ -271,7 +271,7 @@ def write_vectors():
     os.remove(f("signed.tmp"))
     print(f"wrote {d}")
 
-    # crypto/x509's: DER, hex, one per line, with the same keys.
+    # goose-crypto's x509's: DER, hex, one per line, with the same keys.
     lines = []
     for name in ("alice", "bob", "carol", "dave"):
         lines.append(f"key {name} {der(d, name).hex()} {pkcs8(d, name).hex()}")
@@ -357,7 +357,7 @@ def write_pq_vectors():
     os.remove(f("signed.tmp"))
     print(f"wrote {d}")
 
-    # crypto/x509's, as vectors.txt: the keys, their other PKCS #8 forms,
+    # goose-crypto's x509's, as vectors.txt: the keys, their other PKCS #8 forms,
     # and CMS openssl made.
     lines = []
     for name, _, _, _ in PQ_PEOPLE:

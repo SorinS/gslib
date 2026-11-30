@@ -31,6 +31,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.xml;
 import gslib.kmip;
 import gslib.kmip.tables;

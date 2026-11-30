@@ -1,5 +1,5 @@
 // kmip.server_crypto: the server's cryptographic operations: Encrypt and
-// Decrypt (kmip.crypto's ciphers with symmetric keys, RSA with key pairs),
+// Decrypt (kmip.kmip_crypto's ciphers with symmetric keys, RSA with key pairs),
 // Sign and Signature Verify (on data or its digest), MAC and MAC Verify
 // (HMAC, CMAC), Hash, RNG Retrieve and RNG Seed. Each but the RNGs can be
 // done in parts (1.3): an Init Indicator opens a stream that a
@@ -8,14 +8,14 @@
 namespace kmip;
 
 import std;
-import entropy;
+import crypto.entropy;
 import kmip;
 import kmip.tables;
 import kmip.messages;
 import kmip.attributes;
 import kmip.objects;
 import kmip.formats;
-import kmip.crypto;
+import kmip.kmip_crypto;
 import kmip.server;
 import crypto.bignum;
 import crypto.bignum.hmac;

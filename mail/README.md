@@ -25,6 +25,7 @@ their own I/O over gslib's `net` sockets and its TLS, and a tool,
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.smtp;
@@ -213,13 +214,13 @@ openssl uses by default, its SHAKE256 digest for ML-DSA, and ML-KEM with
 HKDF-SHA384 or -512 and a ukm. Whether to trust the signer is the caller's:
 `check_signer` checks the path to the roots given (for email protection,
 with a key usage that signs) and that one of the certificate's rfc822Name
-addresses is From's. The CMS underneath is crypto/x509's `x509.cms` and
+addresses is From's. The CMS underneath is crypto.x509's `x509.cms` and
 `x509.cms_env`.
 
 ### PGP/MIME
 
 ```goose
-import gslib.crypto.openpgp.keyring;
+import gslib.openpgp.keyring;
 import gslib.mail.pgp;
 
 var kr = openpgp::Keyring { .. };           // openpgp::add_keys, openpgp::unlock
@@ -237,7 +238,7 @@ entity is signed exactly as it is sent (7bit only). `sign_encrypt` makes
 one OpenPGP message that is signed and encrypted (RFC 3156 §6.2); `open`
 also reads the §6.1 nesting (multipart/signed inside multipart/encrypted).
 Whether the signing key belongs to From is the caller's to decide. The
-OpenPGP underneath is crypto/openpgp (its README has the formats).
+OpenPGP underneath is openpgp (its README has the formats).
 `open`, `verify` and `decrypt` start by emptying the `Opened` they are
 given, so one can be used again; a multipart delimiter is a whole line
 (the boundary, `--` for the last, then only white space). Each OpenPGP

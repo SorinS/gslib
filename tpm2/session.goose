@@ -36,7 +36,7 @@ import crypto.bignum.aes;
 import crypto.bignum.modes;
 import crypto.bignum.rsa;
 import crypto.bignum.ec;
-import entropy;
+import crypto.entropy;
 
 let SESSION_NONE:   i64 = 0;
 let SESSION_PW:     i64 = 1;

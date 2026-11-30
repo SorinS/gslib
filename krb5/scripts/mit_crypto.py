@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""MIT's krb5 crypto as an oracle for krb5.crypto: test/vectors/mit_crypto.txt.
+"""MIT's krb5 crypto as an oracle for krb5.krb5_crypto: test/vectors/mit_crypto.txt.
 
 Builds a small C program against MIT's libk5crypto (Homebrew's keg-only
 krb5 unless --mit names another prefix) and asks it, for every encryption
-type krb5.crypto has, on random keys and inputs:
+type krb5.krb5_crypto has, on random keys and inputs:
 
     s2k   etype password salt params key        krb5_c_string_to_key_with_params
     prf   etype key input output                krb5_c_prf

@@ -24,7 +24,7 @@ hash, which a captured exchange (or a rainbow table for a fixed server
 challenge) turns back into the hash outright; Windows has refused it by
 default since Vista, and Microsoft is removing it.
 
-Hashes are `crypto/bignum`'s MD4 (`bignum.md4`, legacy only), MD5 and
+Hashes are `crypto.bignum`'s MD4 (`bignum.md4`, legacy only), MD5 and
 HMAC; RC4 is `bignum.rc4` (legacy only). The tls-server-end-point
 binding uses `x509` and `asn1`.
 
@@ -32,7 +32,7 @@ binding uses `x509` and `asn1`.
 |---|---|
 | `ntlm.goose` | flags, AV_PAIR ids, errors (`error_text`); UTF-8 to UTF-16LE and back; FILETIME; `Credentials`: `credentials` (from a password, the hash kept, not the password; `DOMAIN\user` split), `credentials_hash` (from an NT hash), `anonymous_credentials`, `nt_hash`, `parse_nt_hash` |
 | `ntlm/messages.goose` | NEGOTIATE, CHALLENGE and AUTHENTICATE written and read (`negotiate_message`, `parse_negotiate`, `challenge_message`, `parse_challenge` into a `Challenge`, `authenticate_message`, `parse_authenticate` into an `Authenticate`), VERSION; AV_PAIRs: `av_check`, `av_get`, `av_put`, `av_put_name`, `av_end`; `is_ntlmssp` |
-| `ntlm/crypto.goose` | `ntowfv2`, `client_blob` (NTLMv2_CLIENT_CHALLENGE), `nt_proof` (NTProofStr), `lmv2_response`, `session_base_key`, `rc4k`, `compute_mic`, `bindings_hash` (MD5 of gss_channel_bindings_struct), `sign_key`, `seal_key` |
+| `ntlm/ntlm_crypto.goose` | `ntowfv2`, `client_blob` (NTLMv2_CLIENT_CHALLENGE), `nt_proof` (NTProofStr), `lmv2_response`, `session_base_key`, `rc4k`, `compute_mic`, `bindings_hash` (MD5 of gss_channel_bindings_struct), `sign_key`, `seal_key` |
 | `ntlm/client.goose` | `Initiator`: `initiator`, `set_channel_bindings`, `negotiate`, `authenticate` (`authenticate_with` for given nonces and time), `established` |
 | `ntlm/server.goose` | `Acceptor` (its policy as fields): `acceptor`, `set_acceptor_bindings`, `set_acceptor_spn`, `accept_negotiate`, `accept_authenticate` with the NT hash lookup as a block, `adopt_challenge`, `accepted` |
 | `ntlm/session.goose` | `Session`: `get_mic`, `verify_mic`, `wrap`, `unwrap`, `sealed` (extended session security: HMAC-MD5 signatures, RC4 sealing, sequence numbers per direction), `reset_rc4` |
@@ -104,6 +104,7 @@ under the session base key, and the MIC.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.ntlm;
 import gslib.ntlm.messages;
 import gslib.ntlm.session;

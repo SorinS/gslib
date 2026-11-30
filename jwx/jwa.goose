@@ -158,7 +158,7 @@ fn is_eddsa(a: i64) -> bool { a == EDDSA || a == ED25519 || a == ED448 }
 fn is_mldsa(a: i64) -> bool { a >= ML_DSA_44 && a <= ML_DSA_87 }
 
 // The FIPS 204 parameter set of an ML-DSA algorithm (44, 65 or 87), as
-// crypto/bignum's mldsa_* take it; 0 for the others.
+// bignum's mldsa_* (goose-crypto) take it; 0 for the others.
 fn mldsa_set(a: i64) -> i64 {
     if a == ML_DSA_44 { return 44; }
     if a == ML_DSA_65 { return 65; }

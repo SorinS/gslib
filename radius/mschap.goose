@@ -17,7 +17,7 @@ import crypto.bignum.md4;
 import crypto.bignum.sha1;
 import crypto.bignum.des;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 import ntlm;
 
 // The NT hash: MD4 of the password in UTF-16LE; false if not UTF-8.

@@ -21,7 +21,7 @@ ML-DSA-44/65/87 (post-quantum, with `AKP` keys),
 RSA-OAEP-256/384/512, A128/192/256KW, dir, ECDH-ES and ECDH-ES+A128/192/256KW
 (P-256, P-384, P-521, X25519, X448), A128/192/256GCMKW, PBES2-HS256+A128KW,
 PBES2-HS384+A192KW, PBES2-HS512+A256KW; A128/192/256CBC-HS256/384/512,
-A128/192/256GCM; `zip: DEF`. The cryptography is crypto/bignum's,
+A128/192/256GCM; `zip: DEF`. The cryptography is crypto.bignum's,
 constant time where it handles secrets; AES Key Wrap (RFC 3394, 5649) was
 added there for this, as `bignum.keywrap`.
 
@@ -36,7 +36,7 @@ public key (1312, 1952 or 2592 bytes) and `priv` the 32-byte seed the
 private key is expanded from, never the expanded key. The signature is
 ML-DSA's pure form with the empty context, 2420, 3309 or 4627 bytes; the
 thumbprint is over `alg`, `kty` and `pub`. The signatures come from
-crypto/bignum's ML-DSA (`bignum.mldsa`), hedged when signing.
+crypto.bignum's ML-DSA (`bignum.mldsa`), hedged when signing.
 
 ```goose
 let key = jwk::generate_akp(jwa::ML_DSA_65);    // or jwk::akp_from_seed(alg, seed)
@@ -70,7 +70,7 @@ decides, and under RFC 9864's fully specified `Ed448`, which takes an
 Ed448 key only; `Ed25519` takes an Ed25519 key only. X448 does ECDH-ES
 and ECDH-ES+A128/192/256KW, its 56-byte Z through the Concat KDF as
 X25519's, with the ephemeral key in `epk`; a peer key giving the all-zero
-Z (RFC 7748 §6.2) is refused. The curves are crypto/bignum's
+Z (RFC 7748 §6.2) is refused. The curves are crypto.bignum's
 (`bignum.ed448`, `bignum.x448`), constant time on secrets.
 
 ```goose
@@ -88,7 +88,7 @@ Ed448 only under `Ed448`: an `EdDSA` token with an Ed448 key, which RFC
 8037 allows and this package makes and verifies, Go's jwx neither makes
 nor verifies, so `Ed448` is the name to use between the two.
 
-Brainpool curves (crypto/bignum has brainpoolP256r1, P384r1 and P512r1)
+Brainpool curves (crypto.bignum has brainpoolP256r1, P384r1 and P512r1)
 have no JOSE identifiers: IANA's JOSE registries name no Brainpool curve
 or algorithm, and Go's jwx v4 has none either, so they are not here.
 
@@ -96,6 +96,7 @@ or algorithm, and Go's jwx v4 has none either, so they are not here.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.jwx.jwk;
 import gslib.jwx.jws;
 import gslib.jwx.jwt;
@@ -331,7 +332,7 @@ commit. `test/vectors/rfc9964/SOURCE` says where the ML-DSA ones are from.
 - Keys keep only the members RFC 7517, RFC 7518 and RFC 9964 define (see
   Design).
 - There is no automatic fetching of `jku` or `x5u` (no I/O in jwx), and no
-  certificate chain checking of `x5c`: crypto/x509 does that for a caller
+  certificate chain checking of `x5c`: crypto.x509 does that for a caller
   who wants it.
 
 ## Not supported

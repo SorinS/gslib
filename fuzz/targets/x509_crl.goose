@@ -2,15 +2,16 @@
 // revoked entry looked up (crl_lookup with a stand-in certificate whose
 // serial is that entry's, which reads its extensions and reason code),
 // then the checks against fixed certificates from
-// crypto/x509/test/vectors/certs.txt: in scope (crl_covers), usable
+// goose-crypto's x509/test/vectors/certs.txt: in scope (crl_covers), usable
 // (check_crl: the issuer's key usage and signature), the leaf's lookup,
 // and revocation_status over the input as a list of CRLs.
 
 import std;
 import gslib from "../..";
-import gslib.crypto.x509;
-import gslib.crypto.x509.crl;
-import gslib.encoding.asn1;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.x509;
+import crypto.x509.crl;
+import crypto.asn1;
 
 let NOW: i64 = 1793000000;
 
@@ -58,7 +59,7 @@ export fn fuzz_one(data: const u8[:]) -> i32 {
 
 fn main() {
     // The issuer of the first CRL in certs.txt, and a leaf it lists.
-    let text = embed_file("../../crypto/x509/test/vectors/certs.txt");
+    let text = embed_file("../../../goose-crypto.git/x509/test/vectors/certs.txt");
     var crl_der: u8[>..] = [];
     for line in split(text, '\n') {
         let w = split(line, ' ');

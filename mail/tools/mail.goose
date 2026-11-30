@@ -106,6 +106,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.sasl;
 import gslib.mail.address;
@@ -115,12 +116,12 @@ import gslib.mail.pop3;
 import gslib.mail.imap;
 import gslib.mail.dkim;
 import gslib.mail.smime;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.pool;
-import gslib.crypto.x509.cms;
-import gslib.crypto.x509.cms_env;
+import crypto.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.pool;
+import crypto.x509.cms;
+import crypto.x509.cms_env;
 
 struct Opts { port: i64, tls: i64, insecure: bool, auth: u8[..32], name: u8[..255] }
 

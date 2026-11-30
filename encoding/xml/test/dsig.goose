@@ -11,11 +11,12 @@
 import std;
 import base64;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.xml;
 import gslib.encoding.xml.c14n;
 import gslib.encoding.xml.dsig;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 var failures = 0;
 var checks = 0;

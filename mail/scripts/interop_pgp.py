@@ -41,7 +41,7 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, os.path.join(ROOT, "..", "crypto", "openpgp", "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "..", "openpgp", "scripts"))
 from gpghome import GpgHome, GPG  # noqa: E402
 
 ENTITY = (b"Content-Type: text/plain; charset=UTF-8\r\n"

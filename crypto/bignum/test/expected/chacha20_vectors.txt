@@ -1,1 +1,0 @@
-chacha20 vectors: 340 checks, 0 failed

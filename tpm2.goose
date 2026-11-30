@@ -38,9 +38,9 @@ import crypto.bignum.sha512;
 import crypto.bignum.hmac;
 import crypto.bignum.rsa;
 import crypto.bignum.ec;
-import entropy;
+import crypto.entropy;
 import crypto.x509;
-import encoding.asn1;
+import crypto.asn1;
 
 // --- Errors -------------------------------------------------------------------
 

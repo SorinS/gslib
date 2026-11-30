@@ -21,7 +21,7 @@ import pkcs11.constants;
 import crypto.bignum;
 import crypto.bignum.rsa;
 import crypto.bignum.ec;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import crypto.x509.keys;
 

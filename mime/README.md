@@ -21,6 +21,7 @@ The namespaces follow Go's packages, so `mime::parse_media_type`,
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";   // or a path to gslib.git
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mime;
 import gslib.mime.multipart;
 

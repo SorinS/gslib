@@ -14,6 +14,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
 

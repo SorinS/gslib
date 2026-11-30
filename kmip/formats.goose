@@ -17,7 +17,7 @@ import kmip.objects;
 import crypto.bignum;
 import crypto.x509;
 import crypto.x509.keys;
-import encoding.asn1;
+import crypto.asn1;
 
 // KMIP's Recommended Curve for an x509 key kind, and back; 0 and
 // KEY_UNKNOWN for none.

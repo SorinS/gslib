@@ -17,11 +17,12 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;

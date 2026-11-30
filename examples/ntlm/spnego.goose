@@ -10,6 +10,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.ntlm;
 import gslib.ntlm.messages;
 import gslib.ntlm.session;

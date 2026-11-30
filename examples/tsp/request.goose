@@ -10,12 +10,13 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tsp;
 import gslib.net.http;
 import gslib.net.http.client;
 import gslib.net.http.fetch;
-import gslib.crypto.x509;
-import gslib.crypto.x509.pool;
+import crypto.x509;
+import crypto.x509.pool;
 
 fn main() {
     let a = args();

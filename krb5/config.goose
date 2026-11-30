@@ -15,7 +15,7 @@ namespace krb5;
 
 import std;
 import os;
-import krb5.crypto;
+import krb5.krb5_crypto;
 
 struct ConfEntry { path: u8[], value: u8[] }
 struct Config { entries: ConfEntry[] }

@@ -40,7 +40,7 @@ import crypto.x509;
 import crypto.x509.keys;
 import crypto.x509.create;
 import crypto.x509.cms;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.ct;
 import net.http;

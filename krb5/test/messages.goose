@@ -5,10 +5,11 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
-import gslib.encoding.asn1;
+import crypto.asn1;
 import tv;
 
 // MIT's test values (src/tests/asn.1/ktest.c).

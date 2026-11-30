@@ -18,12 +18,13 @@
 import std;
 import os;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.xml;
 import gslib.encoding.xml.c14n;
 import gslib.encoding.xml.dsig;
 import gslib.encoding.xml.enc;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 fn die(msg: const u8[:]) {
     write_stderr(msg);

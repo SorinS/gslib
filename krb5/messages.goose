@@ -24,8 +24,8 @@
 namespace krb5;
 
 import std;
-import encoding.asn1;
-import krb5.crypto;
+import crypto.asn1;
+import krb5.krb5_crypto;
 
 let GENERAL_STRING: u32 = 0x1b;
 

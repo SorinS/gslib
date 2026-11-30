@@ -39,14 +39,15 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.saml;
 import gslib.saml.metadata;
 import gslib.saml.logout;
 import gslib.saml.sp;
 import gslib.saml.idp;
 import gslib.encoding.xml;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 import gslib.net;
 import gslib.net.http;
 import gslib.net.http.conn1;

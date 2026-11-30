@@ -38,7 +38,7 @@ import crypto.bignum;
 import crypto.bignum.md5;
 import crypto.bignum.hmac;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 
 // --- Errors ---------------------------------------------------------------------
 

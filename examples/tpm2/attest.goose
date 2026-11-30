@@ -17,13 +17,14 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.transport;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;
 import gslib.tpm2.policy;
 import gslib.tpm2.attest;
-import gslib.entropy;
+import crypto.entropy;
 
 fn die(t: const tpm2::Tpm&, what: const u8[:], e: i64) {
     if e != tpm2::OK { print(what, ": ", tpm2::describe(t, e)); exit(1); }

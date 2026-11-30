@@ -6,6 +6,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.net;
 import gslib.net.ip;
 

@@ -9,16 +9,17 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.net;
 import gslib.radius;
 import gslib.radius.mschap;
 import gslib.radius.eap;
 import gslib.radius.server;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 
 fn main() {
     let k = x509::generate_key(x509::KEY_EC_P256);

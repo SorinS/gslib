@@ -15,7 +15,7 @@
 namespace kmip;
 
 import std;
-import entropy;
+import crypto.entropy;
 import binary;
 import kmip;
 import kmip.tables;

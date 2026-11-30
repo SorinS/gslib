@@ -7,6 +7,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.ntlm;
 import gslib.ntlm.messages;
 import gslib.ntlm.session;
@@ -16,7 +17,7 @@ import gslib.krb5;
 import gslib.krb5.gssapi;
 import gslib.krb5.messages;
 import gslib.krb5.spnego;
-import gslib.encoding.asn1;
+import crypto.asn1;
 import tv;
 
 let NOW = tv::NOW;

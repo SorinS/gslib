@@ -5,6 +5,7 @@
 // and MS-CHAPv2 against RFC 2759 §9.2 and RFC 3079 §3.5.3.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.radius;
 import gslib.radius.mschap;
 

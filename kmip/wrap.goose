@@ -6,9 +6,9 @@
 // or its Key Material alone, No Encoding), and unwrap_object undoes it.
 // Encryption is by a symmetric key (NIST Key Wrap unless the parameters
 // say otherwise: AES Key Wrap with Padding, GCM with its tag after the
-// ciphertext, the other modes of kmip.crypto) or an RSA public key (OAEP
+// ciphertext, the other modes of kmip.kmip_crypto) or an RSA public key (OAEP
 // or PKCS #1 v1.5); MACs are HMAC or CMAC, signatures those of
-// kmip.crypto. A client unwraps a key a server wrapped with
+// kmip.kmip_crypto. A client unwraps a key a server wrapped with
 // unwrap_object and its own copy of the wrapping key.
 //
 //   var w = kmip::wrapping(kmip::WRAP_ENCRYPT);
@@ -25,7 +25,7 @@ import kmip.messages;
 import kmip.attributes;
 import kmip.objects;
 import kmip.formats;
-import kmip.crypto;
+import kmip.kmip_crypto;
 import crypto.bignum;
 import crypto.bignum.ct;
 import crypto.x509;

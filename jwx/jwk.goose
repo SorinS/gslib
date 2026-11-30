@@ -26,7 +26,7 @@ import crypto.bignum.mldsa;
 import crypto.bignum.hmac;
 import crypto.bignum.sha256;
 import crypto.bignum.sha512;
-import entropy;
+import crypto.entropy;
 
 // The longest "oct" key: HS512 wants 64 bytes; 512 leaves room for
 // passwords (PBES2) and long HMAC keys.

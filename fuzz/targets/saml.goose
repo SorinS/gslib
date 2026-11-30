@@ -11,6 +11,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.saml;
 import gslib.saml.metadata;
 import gslib.saml.logout;
@@ -19,8 +20,8 @@ import gslib.saml.idp;
 import gslib.encoding.xml;
 import gslib.encoding.xml.dsig;
 import gslib.encoding.xml.enc;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
+import crypto.x509;
+import crypto.x509.keys;
 
 let SP_KEY = embed_file("../../saml/test/data/sp.key");
 let SP_CRT = embed_file("../../saml/test/data/sp.crt");

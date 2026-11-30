@@ -6,9 +6,10 @@
 // or refused, and compared as Equal, EqualFold and AncestorOf compare.
 import std;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.net.ldap;
-import gslib.encoding.asn1;
-import gslib.crypto.bignum;
+import crypto.asn1;
+import crypto.bignum;
 import gslib.net.ldap.filter;
 import gslib.net.ldap.dn;
 import gslib.net.ldap.conn;

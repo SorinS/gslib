@@ -12,13 +12,14 @@
 import std;
 import os;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.ec;
-import gslib.crypto.bignum.sha256;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.bignum;
+import crypto.bignum.ec;
+import crypto.bignum.sha256;
 
 var failures = 0;
 var checks = 0;

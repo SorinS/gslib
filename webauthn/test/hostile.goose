@@ -15,14 +15,15 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.webauthn;
 import gslib.webauthn.register;
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 import tv;
 
 let CHAL = "0123456789abcdef0123456789abcdef";

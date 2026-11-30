@@ -47,7 +47,7 @@ namespace dkim;
 import std;
 import os;
 import base64;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.rsa;
 import crypto.bignum.ed25519;

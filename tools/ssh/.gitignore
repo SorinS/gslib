@@ -1,0 +1,8 @@
+__pycache__/
+goose-ssh
+goose-sshd
+goose-ssh-keygen
+goose_host_ed25519_key
+goose_host_ed25519_key.pub
+goose-scp
+goose-sftp-server

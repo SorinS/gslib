@@ -15,12 +15,13 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;
 import gslib.tpm2.attest;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.ec;
+import crypto.bignum;
+import crypto.bignum.ec;
 
 // From tpm2/test/vectors.goose (swtpm).
 let AK_ECC_PUBLIC:    const u8[:] = "0023000b00050072000000100018000b000300100020c43898373f057b5ddc024232809bae93eb55fb216a162840ad005c6b4944d2f90020bbeb4bc8e273b731c4d0802a3e2ddf3d78bbc5543edc036d464795611368cda9";

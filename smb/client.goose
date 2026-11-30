@@ -28,13 +28,13 @@ namespace smb;
 
 import std;
 import net;
-import entropy;
+import crypto.entropy;
 import ntlm;
 import krb5;
 import krb5.ccache;
 import krb5.gssapi;
 import krb5.spnego;
-import smb.crypto;
+import smb.smb_crypto;
 import smb.messages;
 
 struct Options {

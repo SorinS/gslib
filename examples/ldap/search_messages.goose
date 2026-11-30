@@ -10,8 +10,9 @@
 
 import std;
 import gslib from "../..";
-import gslib.encoding.asn1;
-import gslib.crypto.bignum;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.asn1;
+import crypto.bignum;
 import gslib.net.ldap;
 import gslib.net.ldap.conn;
 import gslib.net.ldap.filter;

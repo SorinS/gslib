@@ -17,7 +17,7 @@ namespace ldap;
 import std;
 import base64;
 import net.ldap;
-import encoding.asn1;
+import crypto.asn1;
 
 // OpenLDAP's width (its LDIF_LINE_WIDTH).
 let LDIF_WRAP: i64 = 78;

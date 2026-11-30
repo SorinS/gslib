@@ -5,6 +5,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.compress;
 import gslib.compress.flate;
 import gslib.compress.zlib;

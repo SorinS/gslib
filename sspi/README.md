@@ -13,6 +13,7 @@ time, and the messages a context protects. Two modules use it:
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.sspi;
 import gslib.sspi.schannel;
 
@@ -157,7 +158,7 @@ With a goose that cannot start it off Windows, `run_tests.py`
 type-checks it there instead.
 
 The live check builds the examples, gslib's TLS server
-(`crypto/tls/tools/peer`, relayed to a local socket) and `goose-ntlm`. It
+(goose-crypto's `tls/tools/peer`, relayed to a local socket) and `goose-ntlm`. It
 connects through Schannel to gslib's TLS server at TLS 1.3 and 1.2 with
 P-256 and RSA certificates, through a TLS 1.3 KeyUpdate and with 128 KiB
 bodies, and sees its test root refused without `--insecure`. With

@@ -11,6 +11,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.saml;
 import gslib.saml.metadata;
 import gslib.saml.logout;
@@ -19,11 +20,11 @@ import gslib.saml.idp;
 import gslib.encoding.xml;
 import gslib.encoding.xml.dsig;
 import gslib.encoding.xml.enc;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.aes;
-import gslib.crypto.bignum.modes;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.bignum;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
 import tv;
 
 let SAMLNS = "urn:oasis:names:tc:SAML:2.0:assertion";

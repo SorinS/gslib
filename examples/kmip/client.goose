@@ -10,11 +10,12 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.kmip;
 import gslib.kmip.client;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.encoding.asn1;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.asn1;
 
 fn pem_der(path: const u8[:], label: const u8[:]) -> u8[>..] {
     var text: u8[>..] = [];

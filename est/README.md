@@ -37,12 +37,13 @@ its first 512 bytes, unprintable ones replaced, in `c.detail`.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.est;
 import gslib.net.http.client;
 import gslib.net.http.fetch;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.x509;
-import gslib.crypto.x509.pool;
+import crypto.tls.handshake;
+import crypto.x509;
+import crypto.x509.pool;
 
 var hc = http::Client { .. };
 hc.tlscfg = tls::client_config_pool("", roots);       // the EST server's CA: the explicit trust anchor
@@ -177,7 +178,7 @@ errors, `pkcs7` a PWRI-encrypted key); its 202 asks for 600 seconds.
 ## Not done
 
 - Channel binding (§3.5): tls-unique, or RFC 9266's tls-exporter for TLS
-  1.3, in the CSR's challengePassword. crypto/tls has the exporters
+  1.3, in the CSR's challengePassword. crypto.tls has the exporters
   (`export_keying_material`, `export12` in schedule.goose), but gslib's
   HTTP client does not give its caller the connection a request went on,
   nor its Finished messages for tls-unique.

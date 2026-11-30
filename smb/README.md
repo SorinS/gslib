@@ -31,14 +31,14 @@ session key and cannot encrypt; nothing protects their NEGOTIATE. Raise
 NTLMv2's session key is only as strong as the password (see `ntlm`);
 prefer Kerberos.
 
-Crypto is `crypto/bignum`'s: HMAC-SHA256 and SHA-512, AES-CMAC,
+Crypto is `crypto.bignum`'s: HMAC-SHA256 and SHA-512, AES-CMAC,
 AES-GCM (for GMAC too) and AES-CCM (`bignum.ccm`, added for SMB). NTLM
 is `ntlm`'s and SPNEGO and Kerberos are `krb5`'s.
 
 | Module | What |
 |---|---|
 | `smb.goose` | errors (`error_text`); commands (`command_name`), dialects (`dialect_name`, `parse_dialect`), NT status codes (`status_name`), negotiation's flags and contexts, ciphers (`cipher_name`, `parse_cipher`, `cipher_key_len`) and signing algorithms (`signing_name`, `parse_signing`), session, share and file constants; the header (`Header`, `header`, `put_header`, `parse_header`); little-endian helpers; FILETIMEs (`unix_time`, `filetime_of`); names (`utf16`, `utf8`, `share_path`, `split_unc`); the TCP framing (`put_transport`, `transport_len`) |
-| `smb/crypto.goose` | `kdf` (SP 800-108 counter mode, HMAC-SHA256); `Keys` and `derive_keys` (2.x, 3.0's labels, 3.1.1's with the preauth hash, 256-bit keys for AES-256); `preauth_update`; `signature`, `sign`, `verify` (HMAC-SHA256, AES-128-CMAC, AES-128-GMAC); `encrypt_message`, `decrypt_message`, `transform_session` (AES-128/256-CCM/GCM) |
+| `smb/smb_crypto.goose` | `kdf` (SP 800-108 counter mode, HMAC-SHA256); `Keys` and `derive_keys` (2.x, 3.0's labels, 3.1.1's with the preauth hash, 256-bit keys for AES-256); `preauth_update`; `signature`, `sign`, `verify` (HMAC-SHA256, AES-128-CMAC, AES-128-GMAC); `encrypt_message`, `decrypt_message`, `transform_session` (AES-128/256-CCM/GCM) |
 | `smb/messages.goose` | every request's body (`negotiate_request` with its contexts, `session_setup_request`, `tree_connect_request`, `create_request`, `close_request`, `flush_request`, `read_request`, `write_request`, `query_directory_request`, `query_info_request`, `set_info_request`, `ioctl_request`, `empty_request`) and the information they carry (`basic_info`, `rename_info`); every response read (`parse_negotiate_response`, `parse_session_setup_response`, `parse_tree_connect_response`, `parse_create_response`, `parse_close_response`, `parse_read_response`, `parse_write_response`, `parse_output_response`, `parse_ioctl_response`, `error_data`) and what is in them (`parse_directory`, `parse_network_open`, `parse_fs_full_size`), buffers as `Span`s checked to lie in the message |
 | `smb/client.goose` | `Options` (`options()`), `Conn`: `dial` (TCP and NEGOTIATE), `login_ntlm`, `login_kerberos`, `login_anonymous`, `logoff`, `hangup`, `echo`; `Tree`: `tree_connect`, `tree_disconnect`; `File`: `open`, `close`, `read`, `write`, `flush`, `query`, `set_times`, `truncate`, `delete_on_close`; by path: `list`, `stat`, `mkdir`, `unlink`, `rmdir`, `rename`, `read_file`, `write_file`, `statfs` |
 
@@ -187,7 +187,7 @@ Every test runs at -O0, -O2 and with `--debug`:
   message; directory listings (UTF-16 names, every truncation, entries
   that overlap or have odd names refused); file and file system
   information; share paths (".." refused), UNC names, FILETIMEs.
-- `crypto/bignum/test/ccm_vectors.goose`: AES-CCM against SP 800-38C's
+- goose-crypto's `bignum/test/ccm_vectors.goose`: AES-CCM against SP 800-38C's
   examples, RFC 3610's packet vector 1, Microsoft's SMB 3.0 vector and
   42 random cases from a Python transcription (every nonce and tag
   length, AAD past the two-byte length form), tampering refused.

@@ -7,6 +7,7 @@
 import std;
 import json;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.acme;
 import gslib.jwx;
 import gslib.jwx.jwa;

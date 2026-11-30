@@ -21,8 +21,9 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.ntlm;
-import gslib.ntlm.crypto;
+import gslib.ntlm.ntlm_crypto;
 import gslib.ntlm.messages;
 import gslib.ntlm.client;
 import gslib.ntlm.server;
@@ -31,7 +32,7 @@ import gslib.ntlm.http;
 import gslib.krb5;
 import gslib.krb5.gssapi;
 import gslib.krb5.spnego;
-import gslib.encoding.asn1;
+import crypto.asn1;
 
 let NOW: i64         = 1800000000;
 let SC:  const u8[:] = "\x01\x23\x45\x67\x89\xab\xcd\xef";

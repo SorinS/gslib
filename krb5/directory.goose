@@ -18,7 +18,7 @@ import std;
 import net.ldap;
 import net.ldap.conn;
 import net.ldap.filter;
-import krb5.crypto;
+import krb5.krb5_crypto;
 import krb5.messages;
 import krb5.ccache;
 import krb5.service;

@@ -20,7 +20,7 @@ import net;
 import crypto.tls;
 import crypto.tls.handshake;
 import crypto.x509;
-import entropy;
+import crypto.entropy;
 
 struct Client {
     fd: i64, radsec: bool,

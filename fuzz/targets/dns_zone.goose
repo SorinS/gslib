@@ -9,6 +9,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.dns;
 import gslib.dns.rdata;
 import gslib.dns.msg;

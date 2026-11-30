@@ -37,7 +37,7 @@ import crypto.x509.keys;
 import crypto.x509.cms;
 import crypto.x509.pool;
 import crypto.x509.verify;
-import encoding.asn1;
+import crypto.asn1;
 import net.http;
 import net.http.client;
 import net.http.fetch;

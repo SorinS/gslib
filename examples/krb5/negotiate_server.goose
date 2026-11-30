@@ -22,6 +22,7 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
 import gslib.krb5.keytab;
 import gslib.krb5.service;

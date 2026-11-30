@@ -2,8 +2,9 @@
 """A live check of sspi on Windows: the examples built and run against
 real servers.
 
-  - Schannel (examples/sspi/https_get): gslib's own TLS server
-    (crypto/tls/tools/peer, relayed to a local socket by this script) with
+  - Schannel (examples/sspi/https_get): goose-crypto's TLS server
+    (tls/tools/peer in goose-crypto.git beside gslib.git, relayed to a
+    local socket by this script) with
     the test certificates, TLS 1.3 and 1.2, P-256 and RSA, taken with
     --insecure and refused (its root is not the system's) without; and,
     with --public, public sites: verified at TLS 1.3 and 1.2, and badssl.com's
@@ -31,7 +32,8 @@ import threading
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 GSLIB = os.path.normpath(os.path.join(ROOT, ".."))
-VEC = os.path.join(GSLIB, "crypto", "tls", "test", "vectors")
+CRYPTO = os.path.normpath(os.path.join(GSLIB, "..", "goose-crypto.git"))
+VEC = os.path.join(CRYPTO, "tls", "test", "vectors")
 
 
 def find_goose(arg):
@@ -173,7 +175,7 @@ def main():
     ntlm_tool = os.path.join(work, "goose-ntlm.exe")
     build(goose, args.cc, "https_get.goose", https_get, ex)
     build(goose, args.cc, "negotiate_get.goose", negotiate_get, ex)
-    build(goose, args.cc, "peer.goose", peer, os.path.join(GSLIB, "crypto", "tls", "tools"))
+    build(goose, args.cc, "peer.goose", peer, os.path.join(CRYPTO, "tls", "tools"))
     build(goose, args.cc, "ntlm.goose", ntlm_tool, os.path.join(GSLIB, "ntlm", "tools"))
     print(f"built in {work}")
     c = Check()

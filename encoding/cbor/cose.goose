@@ -8,7 +8,7 @@
 // RS1 only when asked. A key and an algorithm must fit each other: ES256
 // is P-256 only, Ed448 an Ed448 key, RS256 and PS256 an RSA key. Keys
 // convert to and from jwx's JWKs, SubjectPublicKeyInfo DER and
-// certificates' keys (through jwx.pem), so that what crypto/x509 holds can
+// certificates' keys (through jwx.pem), so that what goose-crypto's x509 holds can
 // be compared with what an authenticator sent.
 //
 // A separate module, so that cbor alone brings in no cryptography.
@@ -474,7 +474,7 @@ fn from_jwk(j: const jwk::Key&) -> Key, i64 {
     return k, ERR_UNSUPPORTED;
 }
 
-// The key as SubjectPublicKeyInfo DER, as crypto/x509 and jwx.pem read it.
+// The key as SubjectPublicKeyInfo DER, as goose-crypto's x509 and jwx.pem read it.
 fn to_spki(k: const Key&) -> u8[>..], i64 {
     var out: u8[>..] = [];
     let j, e = to_jwk(k);

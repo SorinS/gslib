@@ -12,14 +12,15 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.saml;
 import gslib.saml.metadata;
 import gslib.saml.logout;
 import gslib.saml.sp;
 import gslib.saml.idp;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 
 // A fresh P-256 key and a self-signed certificate for it (DER).
 fn key_and_cert(name: const u8[:]) -> x509::PrivateKey, u8[>..] {

@@ -8,6 +8,7 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.kmip;
 import gslib.kmip.client;
 import gslib.kmip.client_session;
@@ -16,9 +17,9 @@ import gslib.kmip.client_pki;
 import gslib.kmip.local;
 import gslib.kmip.server;
 import gslib.kmip.server_session;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 
 var failures = 0;
 var checks = 0;

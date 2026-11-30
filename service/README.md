@@ -12,6 +12,7 @@ three platforms:
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.service;
 
 fn main() {

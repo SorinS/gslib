@@ -15,17 +15,18 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.acme;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;
 import gslib.net.http.client;
 import gslib.net.http.fetch;
-import gslib.crypto.tls;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.crypto.x509.pool;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.x509.pool;
 
 fn main() {
     let args = args();

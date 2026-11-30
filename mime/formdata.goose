@@ -23,7 +23,7 @@ namespace multipart;
 import std;
 import os;
 import mime;
-import entropy;
+import crypto.entropy;
 import sys;
 import mime.textproto;
 

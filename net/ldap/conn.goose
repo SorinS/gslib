@@ -32,7 +32,7 @@ namespace ldap;
 import std;
 import net.ldap;
 import net.ldap.filter;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.md5;
 

@@ -27,8 +27,8 @@ is the better choice across any network you do not own. MS-CHAPv2 is
 DES under the NT hash: run it inside PEAP or TTLS, never in the clear.
 MS-CHAP version 1 and EAP-LEAP are not here.
 
-Hashes are `crypto/bignum`'s MD5, MD4 (legacy only), SHA-1, HMAC and DES;
-the NT hash is `ntlm`'s; TLS is `crypto/tls`'s (its exporter,
+Hashes are `crypto.bignum`'s MD5, MD4 (legacy only), SHA-1, HMAC and DES;
+the NT hash is `ntlm`'s; TLS is `crypto.tls`'s (its exporter,
 `tls::export_keys`, gives the EAP methods their keys).
 
 | Module | What |
@@ -231,7 +231,7 @@ Every test runs at -O0, -O2 and with `--debug`:
   Message-Authenticator, EAP without a conversation, CoA sent to a
   server; `handle_dynamic`'s ACK and NAK (with Error-Cause) for CoA and
   Disconnect, and another secret.
-- `crypto/tls/test/exporter.goose`: `tls::export_keys`, both ends the
+- goose-crypto's `tls/test/exporter.goose`: `tls::export_keys`, both ends the
   same for TLS 1.3 and 1.2, with and without a context.
 
 `scripts/interop.py` (`make interop-radius`) runs everything live in

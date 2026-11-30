@@ -31,6 +31,7 @@ All of them are in the namespace `dns`, as miekg's are in one package.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.dns;
 import gslib.dns.msg;
 import gslib.dns.edns;
@@ -243,7 +244,7 @@ a goose-dnsd built there included.
 - **EDNS0 text** (NSID, EDE, ESU, ZONEVERSION) is written with bytes outside
   printable ASCII as `\DDD`; miekg writes them as they are.
 - **Message IDs** come from the runtime's entropy (`random_seed`), not
-  crypto/bignum's. Only dns.dnssec and dns.sig0 need bignum's random bytes
+  crypto.bignum's. Only dns.dnssec and dns.sig0 need bignum's random bytes
   (for keys), so the client, the server, TSIG and both tools run on
   Windows too; there `random_seed` may fall back to the clocks, which
   makes IDs guessable (use TSIG, or TCP, against spoofing there).

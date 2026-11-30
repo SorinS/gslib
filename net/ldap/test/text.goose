@@ -5,9 +5,10 @@
 // say; and DIGEST-MD5 against RFC 2831's example.
 import std;
 import gslib from "../../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.net.ldap;
-import gslib.encoding.asn1;
-import gslib.crypto.bignum;
+import crypto.asn1;
+import crypto.bignum;
 import gslib.net.ldap.ldif;
 import gslib.net.ldap.url;
 import gslib.net.ldap.dn;

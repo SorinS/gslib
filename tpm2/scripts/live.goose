@@ -10,19 +10,20 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.tpm2;
 import gslib.tpm2.transport;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;
 import gslib.tpm2.policy;
 import gslib.tpm2.attest;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.ec;
-import gslib.crypto.bignum.rsa;
-import gslib.crypto.bignum.hmac;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.encoding.asn1;
+import crypto.bignum;
+import crypto.bignum.ec;
+import crypto.bignum.rsa;
+import crypto.bignum.hmac;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.asn1;
 
 var passed = 0;
 var failed = 0;

@@ -6,6 +6,7 @@
 // capacity of an Address, and the B and Q choice for display names.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.address;
 

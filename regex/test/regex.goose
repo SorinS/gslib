@@ -14,6 +14,7 @@
 // pattern gives, patterns too large to compile, and the rest of the API.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.regex;
 
 // s with its line breaks and tabs made visible.

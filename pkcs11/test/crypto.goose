@@ -1,5 +1,5 @@
 // pkcs11's cryptographic operations against SoftHSM2, each checked with
-// crypto/bignum, an implementation of its own: AES-CBC with padding, ECB,
+// goose-crypto's bignum, an implementation of its own: AES-CBC with padding, ECB,
 // GCM (one part and several), AES Key Wrap of a key on the token and back,
 // SHA-256 and SHA-512, HMAC; RSA keys made on the token, their PKCS #1 v1.5
 // and PSS signatures verified by bignum and OAEP ciphertexts bignum made
@@ -9,20 +9,21 @@
 // through p11's keys.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.aes;
-import gslib.crypto.bignum.modes;
-import gslib.crypto.bignum.gcm;
-import gslib.crypto.bignum.hmac;
-import gslib.crypto.bignum.sha256;
-import gslib.crypto.bignum.sha512;
-import gslib.crypto.bignum.rsa;
-import gslib.crypto.bignum.ec;
-import gslib.crypto.bignum.ed25519;
-import gslib.crypto.bignum.keywrap;
-import gslib.entropy;
+import crypto.bignum;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
+import crypto.bignum.gcm;
+import crypto.bignum.hmac;
+import crypto.bignum.sha256;
+import crypto.bignum.sha512;
+import crypto.bignum.rsa;
+import crypto.bignum.ec;
+import crypto.bignum.ed25519;
+import crypto.bignum.keywrap;
+import crypto.entropy;
 import hsm;
 import tv;
 

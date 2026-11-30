@@ -10,12 +10,12 @@ import os;
 import gslib.webauthn;
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.sha256;
+import crypto.asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.bignum;
+import crypto.bignum.sha256;
 import gslib.jwx;
 import json;
 

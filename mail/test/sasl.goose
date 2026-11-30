@@ -4,12 +4,13 @@
 // ntlm acceptor in memory.
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.mail;
 import gslib.mail.sasl;
 import gslib.ntlm;
 import gslib.ntlm.server;
 import gslib.ntlm.http;
-import gslib.encoding.asn1;
+import crypto.asn1;
 
 let ALICE_PEM = embed_file("smime/alice.pem");
 let BOB_PEM = embed_file("smime/bob.pem");

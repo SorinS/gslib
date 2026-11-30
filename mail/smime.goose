@@ -1,5 +1,5 @@
 // mail.smime: S/MIME 4.0 (RFC 8551), messages signed, encrypted or both,
-// and read back, over x509's CMS (crypto/x509/cms.goose, cms_env.goose).
+// and read back, over x509's CMS (goose-crypto's x509/cms.goose, cms_env.goose).
 //
 //     var o = smime::Options { .. };
 //     var out: u8[>..] = [];
@@ -61,14 +61,14 @@ namespace smime;
 import std;
 import base64;
 import mime;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import crypto.x509.keys;
 import crypto.x509.pool;
 import crypto.x509.verify;
 import crypto.x509.cms;
 import crypto.x509.cms_env;
-import entropy;
+import crypto.entropy;
 import mail;
 import mail.address;
 import mail.message;

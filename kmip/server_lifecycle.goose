@@ -8,7 +8,7 @@
 namespace kmip;
 
 import std;
-import entropy;
+import crypto.entropy;
 import binary;
 import kmip;
 import kmip.tables;
@@ -16,7 +16,7 @@ import kmip.messages;
 import kmip.attributes;
 import kmip.objects;
 import kmip.formats;
-import kmip.crypto;
+import kmip.kmip_crypto;
 import kmip.wrap;
 import kmip.server;
 import crypto.bignum;
@@ -27,7 +27,7 @@ import crypto.bignum.aes;
 import crypto.bignum.ec;
 import crypto.x509;
 import crypto.x509.keys;
-import encoding.asn1;
+import crypto.asn1;
 
 // --- Replacement keys -----------------------------------------------------------
 

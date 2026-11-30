@@ -6,14 +6,21 @@ together and versioned together. gslib is not the compiler's standard
 library. Some of it may be proposed for that, or as a blessed package,
 later.
 
+The cryptography under it (entropy, bignum, asn1, x509, tls and ssh) is
+[goose-crypto](https://github.com/SorinS/goose-crypto), a package of its
+own that gslib builds on; a program that declares gslib declares it too
+([Using it](#using-it)). QUIC, HTTP/3 and WebSocket are
+[goose-wing](https://github.com/Lemon4ksan/goose-wing)'s, and gslib's
+quic and websocket libraries, which were here up to v0.9.5, are gone.
+
 | Library | What | |
 |---|---|---|
-| `entropy` | Random bytes for keys from the operating system, as Go's crypto/rand: getentropy, or ProcessPrng on Windows, through goose's os::random_bytes; what every library that makes keys, nonces or salts uses, and a program can swap for its own (a fixed generator for tests, a TPM, an HSM) | [README](entropy/README.md) |
-| `crypto/bignum` | Integers of any size, constant-time arithmetic, and cryptography: AES, Camellia, ChaCha20, the SHA-1/2/3 and BLAKE2 hashes, HMAC, CMAC, AES Key Wrap (RFC 3394 and 5649, used by jwx), HKDF, PBKDF2, scrypt, Argon2, bcrypt, RSA, DSA, ECDH and ECDSA (P-224 to P-521, brainpoolP256r1/384r1/512r1), X25519, Ed25519, X448, Ed448, ML-KEM, ML-DSA, SLH-DSA, HPKE, NaCl, the legacy ciphers | [README](crypto/bignum/README.md) |
-| `encoding/asn1` | DER and BER reading and writing, PEM | [README](encoding/asn1/README.md) |
-| `crypto/x509` | Certificates: parsing, path building and verification, name constraints, policies, system roots, creating certificates, CSRs and CRLs, OCSP, PKCS #12; brainpool, Ed448 and X448 keys and signatures; post-quantum ML-DSA and SLH-DSA keys and signatures, ML-KEM keys, CMS with ML-DSA, Ed448 and brainpool signers and ML-KEM, X448 and brainpool recipients | [README](crypto/x509/README.md) |
-| `crypto/tls` | TLS 1.3 and 1.2, client and server, without I/O: resumption, client certificates, ECH, post-quantum key exchange, X448, Brainpool and Ed448 | [README](crypto/tls/README.md) |
-| `crypto/ssh` | SSH (RFC 4251-4254) without I/O, client and server, SFTP; goose-ssh, goose-sshd, goose-scp, goose-sftp-server, goose-ssh-keygen | [README](crypto/ssh/README.md) |
+| `crypto.entropy` (goose-crypto) | Random bytes for keys from the operating system, as Go's crypto/rand: getentropy, or ProcessPrng on Windows, through goose's os::random_bytes; what every library that makes keys, nonces or salts uses, and a program can swap for its own (a fixed generator for tests, a TPM, an HSM) | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/entropy/README.md) |
+| `crypto.bignum` (goose-crypto) | Integers of any size, constant-time arithmetic, and cryptography: AES, Camellia, ChaCha20, the SHA-1/2/3 and BLAKE2 hashes, HMAC, CMAC, AES Key Wrap (RFC 3394 and 5649, used by jwx), HKDF, PBKDF2, scrypt, Argon2, bcrypt, RSA, DSA, ECDH and ECDSA (P-224 to P-521, brainpoolP256r1/384r1/512r1), X25519, Ed25519, X448, Ed448, ML-KEM, ML-DSA, SLH-DSA, HPKE, NaCl, the legacy ciphers | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/bignum/README.md) |
+| `crypto.asn1` (goose-crypto) | DER and BER reading and writing, PEM | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/asn1/README.md) |
+| `crypto.x509` (goose-crypto) | Certificates: parsing, path building and verification, name constraints, policies, system roots, creating certificates, CSRs and CRLs, OCSP, PKCS #12; brainpool, Ed448 and X448 keys and signatures; post-quantum ML-DSA and SLH-DSA keys and signatures, ML-KEM keys, CMS with ML-DSA, Ed448 and brainpool signers and ML-KEM, X448 and brainpool recipients | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/x509/README.md) |
+| `crypto.tls` (goose-crypto) | TLS 1.3 and 1.2, client and server, without I/O: resumption, client certificates, ECH, post-quantum key exchange, X448, Brainpool and Ed448 | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/tls/README.md) |
+| `crypto.ssh` (goose-crypto) | SSH (RFC 4251-4254) without I/O, client and server, SFTP; gslib's tools/ssh has goose-ssh, goose-sshd, goose-scp, goose-sftp-server and goose-ssh-keygen on it | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/ssh/README.md) |
 | `net/ldap` | LDAP (RFC 4511): messages, filters, DNs, LDIF, URLs, connections; ldapsearch-style tools | [README](net/ldap/README.md) |
 | `encoding/yaml` | YAML 1.2 | [README](encoding/yaml/README.md) |
 | `encoding/xml` | XML 1.0 and Namespaces, parsed for documents from strangers (no DTDs or entities, limits, strict well-formedness, unique IDs), built and written; Canonical XML 1.0 and 1.1 and Exclusive XML Canonicalization; XML Signature (enveloped, RSA, RSA-PSS, ECDSA, Ed25519), verified against signature wrapping; XML Encryption (AES-GCM, RSA-OAEP, ECDH-ES; AES-CBC and RSA 1.5 to decrypt, opted into): what SAML is built on | [README](encoding/xml/README.md) |
@@ -25,7 +32,7 @@ later.
 | `jwx` | JOSE, as Go's lestrrat-go/jwx: JSON Web Keys (and key sets, thumbprints, PEM), Signatures (compact and JSON, every RFC 7518 algorithm, EdDSA on Ed25519 and Ed448 and post-quantum ML-DSA (RFC 9964)), Encryption (every key management and content algorithm, ECDH-ES on X25519 and X448 too, zip, several recipients) and Tokens (claims, validation, nested) | [README](jwx/README.md) |
 | `pkcs11` | PKCS#11 (Cryptoki), as Go's miekg/pkcs11: modules (HSMs, tokens, SoftHSM) loaded at run time, every C_* function, templates, mechanisms and their parameters, all the OASIS constants; and miekg's p11 layer (Module, Slot, Session, Object, keys) | [README](pkcs11/README.md) |
 | `dns` | The DNS, as Go's miekg/dns: messages and the 79 record types it implements, in wire form (with compression) and text, zone files (`$ORIGIN`, `$TTL`, `$INCLUDE`, `$GENERATE`), EDNS0, DNSSEC primitives (signing, verifying, DS, NSEC3, keys; no validating resolver), TSIG and SIG(0), dynamic updates, zone transfers, a client and a server; goose-dig and goose-dnsd | [README](dns/README.md) |
-| `crypto/openpgp` | OpenPGP (RFC 9580, RFC 4880 as gpg writes it): keys (Ed25519/Curve25519, Ed448/X448, RSA, ECDSA/ECDH on NIST and Brainpool curves, v6 read), protected secret keys, signatures (inline, detached, cleartext; gpg's v5 ones), encryption to keys and passphrases (SEIPD v1, gpg's OCB packet and SEIPD v2 read), compression, key generation; post-quantum ML-KEM+ECDH (gpg 2.5's Kyber keys, its default ky768_bp256 among them, and RFC 9980's) and ML-DSA-65+Ed25519 (RFC 9980); goose-pgp | [README](crypto/openpgp/README.md) |
+| `openpgp` | OpenPGP (RFC 9580, RFC 4880 as gpg writes it): keys (Ed25519/Curve25519, Ed448/X448, RSA, ECDSA/ECDH on NIST and Brainpool curves, v6 read), protected secret keys, signatures (inline, detached, cleartext; gpg's v5 ones), encryption to keys and passphrases (SEIPD v1, gpg's OCB packet and SEIPD v2 read), compression, key generation; post-quantum ML-KEM+ECDH (gpg 2.5's Kyber keys, its default ky768_bp256 among them, and RFC 9980's) and ML-DSA-65+Ed25519 (RFC 9980); goose-pgp | [README](openpgp/README.md) |
 | `mail` | Email, as Go's go-mail for sending: messages built and written as MIME (addresses, text and HTML, attachments, inline parts), an SMTP client (STARTTLS or TLS, AUTH with PLAIN, LOGIN, CRAM-MD5, SCRAM-SHA-1/256, XOAUTH2, SMTPUTF8, DSN), a POP3 client (STLS, APOP, SASL, UIDL, TOP) and an IMAP client (IMAP4rev2 and rev1: mailboxes, FETCH with ENVELOPE and BODYSTRUCTURE, SEARCH, STORE, MOVE, APPEND, IDLE); DKIM signing and verifying (RSA, Ed25519); S/MIME (ML-DSA and ML-KEM too) and PGP/MIME signing and encryption; goose-mail | [README](mail/README.md) |
 | `acme` | ACME (RFC 8555) certificates from Let's Encrypt, an enterprise's own CA (Vault and OpenBao's PKI, step-ca, EJBCA) or a commercial CA with external account binding: accounts, orders, http-01 and dns-01, finalizing, the chain, revoking, key rollover; goose-acme, with http-01 served or from a web root, and dns-01 by RFC 2136 updates | [README](acme/README.md) |
 | `oauth` | OAuth 2.0 and OpenID Connect clients: discovery (RFC 8414), the authorization code flow with PKCE and PAR, client credentials, refresh, the device grant, token exchange, introspection, revocation; client authentication by secret, private_key_jwt and mutual TLS; DPoP and certificate-bound tokens; ID tokens, JWT access tokens (RFC 9068) and DPoP proofs validated against the issuer's JWKS; UserInfo; goose-oauth, with a loopback redirect for logins | [README](oauth/README.md) |
@@ -40,44 +47,17 @@ later.
 | `kmip` | KMIP 1.0 to 2.1, both sides, in TTLV, XML and JSON, over TLS or HTTPS: one list of attributes sent in 1.x's or 2.x's form; keys in every format, wrapped keys, certificates, split keys, secrets; a client for every operation (the life cycle, Get and Export wrapped, Import, Re-key, Derive Key, Certify, cryptography in parts, asynchronous items, tickets); an in-memory server answering them, checked against OASIS's test cases; goose-kmip and goose-kmipd | [README](kmip/README.md) |
 | `webauthn` | WebAuthn Level 3 and passkeys for a relying party: registration and authentication options as the L3 JSON has them; registrations checked whole (clientDataJSON, the attestation object, authenticator data and its flags, the algorithm) with every attestation format but SafetyNet: none, packed, fido-u2f, tpm, android-key, apple, chained to the RP's roots by x509; authentications against the stored credential record (signature, user handle, counter, backup flags); FIDO MDS3 BLOBs verified and searched; goose-webauthn (options, verify, MDS, a demo RP for a real browser) | [README](webauthn/README.md) |
 | `net/http` | HTTP/1.1 and HTTP/2, server and client: a client with Go's policy (redirects, cookies, credentials, proxies, gzip, TLS session resumption, streaming uploads, several responses at once), URLs, cookies, HPACK; goose-http and goose-httpd | [README](net/http/README.md) |
-| `websocket` | WebSocket, both sides, as Go's gorilla/websocket: RFC 6455 framing and handshake, RFC 7692 permessage-deflate with every parameter (windows of 8 to 15 bits), ws:// and wss://, an HTTP proxy, an Upgrader for a server that reads the request or an HTTP server that did; messages whole or a frame at a time, pings and closes answered, UTF-8 checked as it arrives; goose-wscat and goose-wsecho; Autobahn's testsuite both ways | [README](websocket/README.md) |
-| `quic` | QUIC version 1 and HTTP/3, both sides: RFC 9000's transport sans-IO (coalesced packets, the amplification limit, Retry and Version Negotiation, key updates both ways, streams with flow control), RFC 9001's TLS 1.3 in QUIC mode, RFC 9002's loss detection and NewReno, a UDP driver for a client and a server, HTTP/3 with QPACK's static table; goose-h3 and goose-h3d; tested against RFC 9001's vectors, aioquic and quic-go both ways, and Cloudflare | [README](quic/README.md) |
 | `net` | Sockets and IP addresses, as Go's net and net/netip: TCP connections and listeners with timeouts, UDP connected or answering many, Unix-domain sockets, waiting on several sockets, the system resolver; addresses parsed, printed (RFC 5952), classified and checked against prefixes; host:port; Punycode host names; what http, ldap, dns, krb5 and the tools' servers talk through (POSIX and Winsock) | [README](net/README.md) |
 | `service` | Programs as system services, as Go's kardianos/service: one API for Windows services (the service control manager: dispatcher, control handler, stop, shutdown, pause, parameter changes; installing with a description, delayed start and restart on failure; the Application event log), systemd units (a user's or the system's) and launchd agents and daemons; begin, wait for the system's requests, end; install, uninstall, start, stop, restart, status, and those as a program's verbs | [README](service/README.md) |
 | `sys` | The operating system's own calls, as Go's golang.org/x/sys, os/user and x/term with go-win64api's Windows management, on Windows, Linux and macOS: the host, processes (list, arguments, executable, kill), users and groups, files by path and by descriptor (stat, links, locks, pipes, memory maps), errors sorted portably; the Windows registry; local accounts and groups, sessions, services, shares and installed software; signals as values, limits, usage and sysctl; terminals and consoles; its FFI generated from one table, as mksyscall | [README](sys/README.md) |
 | `sspi` | Windows' SSPI, as Go's alexbrainman/sspi: security packages, credentials (the login's or a password's), contexts a token at a time, sign/verify/seal/unseal; a TLS client on Windows' own Schannel (the system's roots, policy and TLS 1.3, peer certificate for x509, manual validation for test servers); HTTP Negotiate (RFC 4559) from the Windows login, Kerberos in a domain and NTLM otherwise, or as a user by password | [README](sspi/README.md) |
 | `regex` | goose's std regex with anchors and word boundaries added, as the Rust regex crate has them: `^ $ \A \z \b \B` and the `m` flag; std's namespace and API, so a program switches by its import, until goose ships the same | [README](regex/README.md) |
 
-## entropy, net, websocket, quic, dns, pkcs11, jwx, mail, openpgp, acme, oauth, tsp, xml, est, scep, saml, ntlm, tpm2, webauthn, radius, smb, kmip, service, sys, sspi, regex and hex
+## net, dns, pkcs11, jwx, mail, openpgp, acme, oauth, tsp, xml, est, scep, saml, ntlm, tpm2, webauthn, radius, smb, kmip, service, sys, sspi, regex and hex
 
-These twenty-seven have the most to say beyond their table rows: what each
+These twenty-four have the most to say beyond their table rows: what each
 module does, how it was built and how it was tested. Each README has the
 full API.
-
-### entropy: random bytes for secrets
-
-Every key, nonce, salt and token gslib makes comes from
-`entropy::random_bytes`, which reads the operating system's
-cryptographically secure generator: getentropy on macOS, Linux and the
-BSDs (with /dev/urandom for kernels that lack it) and ProcessPrng on
-Windows. It is a thin layer over goose's own `os::random_bytes`, with no
-C of its own. It
-stops the program if the OS gives nothing, since carrying on with a key
-that is not random is worse; `try_random_bytes` reports instead. It used
-to be bignum's, which reached getentropy through the C library and so had
-no Windows at all; as a package of its own it works on all three
-platforms, and dns takes its message IDs from it too, where they used to
-come from the seed of std's generator.
-
-It is also the one place a program can change where randomness comes
-from. Goose has no interfaces, but a program's root file chooses its
-packages, and in the standalone repositories bignum, tls, x509 and the
-rest import `entropy` by name alone. A root that declares its own package
-named entropy, with a `random_bytes` of the same shape, gets that one
-everywhere: a fixed generator for tests that compare against recorded
-output, or a TPM's or an HSM's generator. Tested under the JIT and built
-natively on macOS, Linux and Windows Server 2022; a trial of the split
-repositories ran tls's tests with a replacement declared in their root.
 
 ### net: sockets and addresses
 
@@ -106,74 +86,6 @@ too): parsing against Go's cases, printing round trips, every address
 class, prefixes and Go's Punycode vectors, and sockets on 127.0.0.1 and
 ::1 covering accept timeouts, both ends' addresses, poll, a socket filled
 by write_some, half-closing, UDP both ways and each error.
-
-### websocket: WebSocket
-
-`websocket` is RFC 6455 for both ends, after gorilla/websocket. A client
-dials a ws:// or wss:// URL, through an HTTP proxy's CONNECT if asked,
-and a server either accepts a connection and reads the upgrade request
-itself or upgrades one its HTTP server already read (net.http's conn1
-hands over the head and the bytes after it), with gorilla's Upgrader
-checks: the Origin against Host or a list, subprotocols by the server's
-preference, version 13 (426 otherwise). A Conn then reads messages
-whole or a frame at a time and writes them whole, fragmented, or as
-they are made, while it answers pings and echoes the peer's close; text
-is checked as UTF-8 byte by byte, so a bad message fails at the byte
-that shows it, and every protocol violation closes with the code the
-RFC names (1002, 1007, 1009). permessage-deflate (RFC 7692) is complete
-on both sides: no-context-takeover either way, and window sizes of 8 to
-15 bits honoured by the compressor, for which `compress.deflate` gained
-`deflate_set_window_bits`; a message that ends its DEFLATE stream with a
-final block is followed by a new stream that still reaches into the
-old one, for which `compress.flate` gained `inflate_continue`. A Conn
-without a socket takes bytes from `feed` and leaves its output for
-`take_output`, which is how the tests run both sides in one thread.
-goose-wsecho is an echo server, goose-wscat a client after npm's wscat.
-
-Tested against RFC 6455's and RFC 7692's frames byte for byte, every
-violation and its close code, permessage-deflate with every combination
-of parameters and windows in memory (4502 checks); live (`make
-interop-websocket`, Docker) against Autobahn|Testsuite, its
-fuzzingclient against goose-wsecho and its fuzzingserver against the
-client, every case, messages whole and a frame at a time (517 cases in
-each run, all OK but 3 that are only informational), and against
-Python's websockets both ways. A libFuzzer target covers the Conn on
-both sides, the handshake and the extension header.
-
-### quic: QUIC and HTTP/3
-
-`quic` is QUIC version 1 for both ends, with HTTP/3 on top. The
-connection is sans-IO, as gslib's TLS is: it takes datagrams and the
-time and gives datagrams and its next timer, so the tests run a client
-and a server in memory with a simulated clock and a lossy channel, and
-`quic.transport` carries the same connection over UDP (a client's
-`dial` and `step`, a server's `listen` and `serve_step`, routing by
-connection ID). TLS 1.3 runs inside, for which `tls` gained a QUIC mode:
-its handshake messages go out as CRYPTO data tagged with their
-encryption level instead of records, with the transport parameters
-extension, ALPN required and no compatibility mode, and its secrets
-become QUIC's packet keys. What is there: coalesced Initial, Handshake
-and 1-RTT packets, padding and the server's 3x amplification limit, key
-discarding, Retry and Version Negotiation as a client, key updates both
-ways, ACKs, RFC 9002's loss detection, PTO probes and NewReno, stream
-and connection flow control, resets, the idle timeout, closing and
-draining, stateless resets. HTTP/3 opens the control and QPACK streams,
-reads the peer's, and sends and answers requests; QPACK uses the static
-table only and asks the peer to do the same. goose-h3 is a client,
-goose-h3d a server. Not there: 0-RTT, migration, path MTU discovery, a
-server's Retry, QPACK's dynamic table, push.
-
-Tested against RFC 9001 Appendix A byte for byte (both Initials, the
-Retry tag, a ChaCha20 short header packet), RFC 9002's rules, every
-frame and transport parameter, RFC 9204's QPACK examples, and the two
-ends in memory: the handshake, 300 KB over a stream with 15% of
-datagrams lost and some reordered, key updates, a Retry, HTTP/3 GET and
-POST (1752 checks); live (`make interop-quic`, Docker) against aioquic
-and quic-go, each side's client against the other's server, with
-aioquic's Retry too (15 checks); and against Cloudflare's
-cloudflare-quic.com. A libFuzzer target feeds frames and datagrams to an
-established connection and to one mid-handshake, transport parameters,
-QPACK and HTTP/3.
 
 ### dns: the DNS
 
@@ -256,7 +168,7 @@ declares the PKCS#11 types itself, with Windows' 4-byte `CK_ULONG` and
 the OASIS headers.
 
 Tested against SoftHSM2 on fresh tokens, each cryptographic result checked
-with crypto/bignum (AES-CBC, ECB, GCM, AES Key Wrap, SHA-2, HMAC, RSA PKCS
+with crypto.bignum (AES-CBC, ECB, GCM, AES Key Wrap, SHA-2, HMAC, RSA PKCS
 #1 v1.5, PSS and OAEP, ECDSA on P-256 and P-384 both ways, Ed25519, ECDH),
 and against OpenSC's pkcs11-tool and OpenSSL both ways (`make
 interop-pkcs11`). Tested on macOS; the Linux and Windows paths are written
@@ -315,7 +227,7 @@ Ed448 and X448 modules (`make differential-jwx`).
 ML-DSA-87 as RFC 9964 defines them for JOSE. Keys are the new `AKP` type
 (`{"kty":"AKP","alg":"ML-DSA-65","pub":…,"priv":…}`, the private part
 being FIPS 204's 32-byte seed), thumbprints cover `alg`, `kty` and `pub`,
-and signatures are pure ML-DSA with the empty context, from crypto/bignum's
+and signatures are pure ML-DSA with the empty context, from crypto.bignum's
 ML-DSA. `jwk::generate_akp(jwa::ML_DSA_65)` makes a key; `jws` and `jwt`
 take the new algorithms as they take any other; `jwx.pem` reads and writes
 ML-DSA keys (OpenSSL's PEM files included). An AKP key only ever fits the
@@ -360,7 +272,7 @@ has the API.
   AuthEnvelopedData for it, ML-DSA SignedData (RFC 9882) and ML-KEM
   recipients (KEMRecipientInfo, RFC 9629, as openssl 4.1 writes them).
 - **`mail.pgp`**: PGP/MIME (RFC 3156) signing and encryption over
-  crypto/openpgp.
+  openpgp.
 - **goose-mail** sends a file or a built message, reads a POP3 or IMAP
   mailbox, and signs, verifies, encrypts and decrypts with DKIM and
   S/MIME.
@@ -380,16 +292,16 @@ APOP and SASL, and IMAP's mailbox commands) (`make interop-mail`). DKIM
 is checked against RFC 8463's examples and dkimpy both ways, S/MIME
 against `openssl cms` both ways (ML-DSA and ML-KEM included, all three
 parameter sets each), PGP/MIME against gpg. `examples/mail/smime_pq.goose`
-and `examples/x509/cms_pq.goose` show the post-quantum side.
+and goose-crypto's `examples/x509/cms_pq.goose` show the post-quantum side.
 
 ### openpgp: OpenPGP
 
-`crypto/openpgp` reads and writes what gpg does: v4 keys with their user IDs,
+`openpgp` reads and writes what gpg does: v4 keys with their user IDs,
 subkeys, bindings and back-signatures checked; secret keys protected by gpg's
 S2K; signatures inline, detached and in cleartext by RSA, Ed25519 and ECDSA;
 encryption to RSA, Curve25519, X25519 and NIST ECDH keys and to passphrases.
 It reads gpg 2.3+'s default encryption, LibrePGP's OCB packet (AES-OCB is
-in crypto/openpgp/ocb.goose, checked against RFC 7253), and writes SEIPD v1
+in openpgp/ocb.goose, checked against RFC 7253), and writes SEIPD v1
 with the MDC, which every implementation reads. mail.pgp builds PGP/MIME
 (RFC 3156) on it. Tested against RFC 9580's samples, fixtures gpg made,
 tampering and fuzzed input, and gpg both ways (`make interop-openpgp`).
@@ -804,7 +716,7 @@ RADIUS: MD5-Challenge, MS-CHAPv2, EAP-TLS (RFC 5216, and RFC 9190 over
 TLS 1.3 with its commitment message), PEAPv0 with EAP-MS-CHAPv2 inside
 and the Result TLV, and TTLS with PAP or MS-CHAPv2 inside; TLS messages
 in fragments both ways; the keys from TLS 1.2's PRF or TLS 1.3's
-exporter (RFC 9427), for which `crypto/tls` gained `tls::export_keys`.
+exporter (RFC 9427), for which `crypto.tls` gained `tls::export_keys`.
 goose-radtest makes one exchange of any method as radtest and eapol_test
 do, and goose-radiusd is a small server with RadSec and a NAS's CoA
 port.
@@ -846,7 +758,7 @@ when 3.1.1 negotiates it; encryption is AES-128-CCM on 3.0 and 3.0.2,
 and AES-128-GCM, AES-128-CCM, AES-256-GCM or AES-256-CCM on 3.1.1, the
 256-bit keys from the whole Kerberos session key. Keys come from SP
 800-108's KDF with each dialect's labels. AES-CCM was new to gslib:
-`crypto/bignum` gained `bignum.ccm`. goose-smbclient is a small
+`crypto.bignum` gained `bignum.ccm`. goose-smbclient is a small
 smbclient: ls, get, put, cat, mkdir, rmdir, rm, mv, stat, truncate,
 touch, df and info, several in one connection.
 
@@ -1125,7 +1037,7 @@ against a plain reference, refused input, and hexdump -C's own output.
 
 ## Post-quantum cryptography
 
-The NIST post-quantum standards are in crypto/bignum, and the protocols
+The NIST post-quantum standards are in crypto.bignum, and the protocols
 use them:
 
 - **ML-KEM** (FIPS 203) and **ML-DSA** (FIPS 204), all three parameter sets
@@ -1144,28 +1056,28 @@ use them:
 - **OpenPGP and PGP/MIME**: gpg 2.5's Kyber keys (ML-KEM-768+X25519, and
   its default ML-KEM-768+brainpoolP256r1), both ways with gpg, and RFC
   9980's ML-KEM-768+X25519 and ML-DSA-65+Ed25519, against the RFC's
-  vectors; KMAC (SP 800-185) in crypto/bignum for them.
+  vectors; KMAC (SP 800-185) in crypto.bignum for them.
 
-**Stateless hash-based signatures.** crypto/bignum has SLH-DSA (FIPS 205)
+**Stateless hash-based signatures.** crypto.bignum has SLH-DSA (FIPS 205)
 in all twelve parameter sets (SHA2 and SHAKE at 128, 192 and 256 bits,
 small or fast), with hedged and deterministic signing, context strings,
 HashSLH-DSA over every pre-hash the standard names, and the internal
 interface. Its security rests on the hash function alone. Keys and
 signatures match openssl's byte for byte and NIST's ACVP vectors. The fast
 sets sign in about 0.1–0.6 s and the small ones in 2–5 s; verifying takes
-milliseconds. crypto/x509 carries SLH-DSA keys in PKCS #8 and
+milliseconds. crypto.x509 carries SLH-DSA keys in PKCS #8 and
 SubjectPublicKeyInfo and signs certificates, CSRs and CRLs with them (RFC
 9909), and openssl verifies what it writes.
 
-Examples: `examples/bignum/mlkem_demo.goose`, `mldsa_demo.goose` and
-`slhdsa_demo.goose`; `examples/x509/slhdsa_cert.goose` and `cms_pq.goose`;
+Examples: goose-crypto's `examples/bignum/mlkem_demo.goose`, `mldsa_demo.goose` and
+`slhdsa_demo.goose`; goose-crypto's `examples/x509/slhdsa_cert.goose` and `cms_pq.goose`;
 `examples/mail/smime_pq.goose` and `pgp_pq.goose`;
 `examples/openpgp/pqc.goose`; `examples/jwx/mldsa_tokens.goose`;
-`examples/tls/post_quantum.goose`.
+goose-crypto's `examples/tls/post_quantum.goose`.
 
 ## Elliptic curves
 
-crypto/bignum's ECDH and ECDSA run on the NIST curves P-224 to P-521 and
+crypto.bignum's ECDH and ECDSA run on the NIST curves P-224 to P-521 and
 on the Brainpool curves brainpoolP256r1, P384r1 and P512r1 (RFC 5639; RFC
 7027 and RFC 8734 name them for TLS), signing the Brainpool ones with
 SHA-256, SHA-384 and SHA-512. All seven share one constant-time
@@ -1174,34 +1086,34 @@ formulas (the a = −3 form for NIST's, the general one for Brainpool's).
 The Brainpool curves pass RFC 7027's and RFC 6932's ECDH examples,
 Wycheproof's ECDH and ECDSA tests for those three curves, and signatures
 from openssl and Python's `cryptography` and `ecdsa`. Example:
-`examples/bignum/brainpool.goose`.
+goose-crypto's `examples/bignum/brainpool.goose`.
 
-Besides Curve25519 (X25519, Ed25519), crypto/bignum has Curve448: X448
+Besides Curve25519 (X25519, Ed25519), crypto.bignum has Curve448: X448
 key exchange (RFC 7748) and Ed448 signatures (RFC 8032), with contexts and
 Ed448ph, in constant time on sixteen 28-bit limbs. They pass all of the
 RFCs' vectors (X448's million-step chain among them), Wycheproof's X448
 and Ed448 tests, and keys, secrets and signatures from openssl. The API
 mirrors Ed25519's (`ed448_sign(seed, msg, ctx)`, `x448_shared(sk,
 peer)`), so x509, TLS, OpenPGP and JOSE can take them up the same way.
-Example: `examples/bignum/x448_ed448.goose`. jwx has: Ed448 JWS and JWT
+Example: goose-crypto's `examples/bignum/x448_ed448.goose`. jwx has: Ed448 JWS and JWT
 (`EdDSA` and RFC 9864's `Ed448`) and X448 ECDH-ES on RFC 8037's OKP keys,
 agreeing both ways with Go's jwx v4 (Brainpool has no JOSE identifiers, so
-jwx leaves it out). crypto/x509 takes all five: brainpool keys under
+jwx leaves it out). crypto.x509 takes all five: brainpool keys under
 id-ecPublicKey and Ed448 and X448 under RFC 8410's OIDs, in certificates,
 CSRs, CRLs, OCSP, PKCS #8 and PKCS #12, and in CMS (brainpool ECDSA and
 ECDH, Ed448 signers by RFC 8419, X448 recipients by RFC 8418; mail.smime
 signs with brainpool keys and encrypts to brainpool and X448
 certificates), checked against openssl both ways; its example is
-`examples/x509/new_curves.goose`. OpenPGP uses them as gpg does: Brainpool
+goose-crypto's `examples/x509/new_curves.goose`. OpenPGP uses them as gpg does: Brainpool
 ECDSA and ECDH keys, gpg's v5 Ed448 and cv448 keys, and gpg's default
 post-quantum key (brainpoolP384r1 with ML-KEM-768+brainpoolP256r1), all
 checked against gpg 2.5 both ways; and RFC 9580's native Ed448 and X448 on
 v6 keys, which gpg 2.5 does not know. Example:
-`examples/openpgp/new_curves.goose`. crypto/tls has the X448 and RFC
+`examples/openpgp/new_curves.goose`. crypto.tls has the X448 and RFC
 8734's Brainpool groups (named last by default, with no share) and Ed448
 and Brainpool certificates in TLS 1.3, and X448, RFC 7027's Brainpool
 groups and Ed448 in TLS 1.2, checked against OpenSSL 4.1; example:
-`examples/tls/new_curves.goose`, and jwx's PEM reads and writes Ed448
+goose-crypto's `examples/tls/new_curves.goose`, and jwx's PEM reads and writes Ed448
 and X448 keys as OKP JWKs.
 
 ## Keys held elsewhere: TPMs, tokens and signers
@@ -1240,18 +1152,19 @@ and an HTTPS server answering curl and openssl; against SoftHSM2, P-256,
 RSA and Ed25519 keys on the token doing the same; and goose-http with a
 client certificate (`--cert`, `--key`, the key signing through a signer)
 against a Python server that requires one. Examples:
-`examples/tls/key_elsewhere.goose`, `examples/tpm2/tls_server.goose` and
+goose-crypto's `examples/tls/key_elsewhere.goose`, `examples/tpm2/tls_server.goose` and
 `examples/pkcs11/signer.goose`.
 
 ## Using it
 
-A program declares the package once, in its root file, and imports the
-modules it uses:
+A program declares the package once, in its root file, with
+goose-crypto, which gslib needs, and imports the modules it uses:
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";     // or a path: import gslib from "../gslib.git";
+import crypto from "SorinS/goose-crypto@v0.9.5";   // the version gslib.goose asks for
 import gslib.net.http.fetch;
-import gslib.crypto.tls.handshake;
+import crypto.tls.handshake;
 
 fn main() {
     var c = http::Client { .. };
@@ -1261,13 +1174,16 @@ fn main() {
 ```
 
 The tag pins a release; use v0.9.5 or a later one (`git tag` in gslib.git
-lists them), or a commit by its full hash.
+lists them), or a commit by its full hash. gslib.goose names the
+goose-crypto it is built on, and the program's root declares that one:
+if it declares none, the compiler says which line to add, and if it
+declares another source, that is an error.
 
-The libraries are grouped as Go groups its packages: `crypto/` (bignum,
-tls, x509, ssh, openpgp), `encoding/` (asn1, yaml), `net/` (http, ldap), and
+The libraries are grouped as Go groups its packages: `encoding/` (yaml,
+xml, cbor, hex), `net/` (http, ldap), and
 `compress/` and `mime/` at the top, as Go's are (zip and tar are in
 compress too: they share its namespace, results and checksums), and
-`krb5/`, `jwx/`, `pkcs11/` and `dns/` at the top as well, none having a place in Go's tree. As in Go,
+`openpgp/`, `krb5/`, `jwx/`, `pkcs11/` and `dns/` at the top as well, none having a place in Go's tree. As in Go,
 the group is part of the import path but not of the name in code:
 `import gslib.net.http.fetch;`, then `http::get(...)`. Goose namespaces
 are one identifier, so each library keeps its own (`http::`, `tls::`,
@@ -1280,9 +1196,11 @@ no group, is `import gslib.compress;` and `import gslib.compress.gzip;`,
 and `compress::` in code; mime likewise (`import gslib.mime.multipart;`,
 then `multipart::` and `mime::`), and krb5 (`import gslib.krb5.client;`,
 then `krb5::`: all its modules share one namespace). Only the
-modules a program imports are compiled. The libraries need one another (http needs
-tls, x509, asn1 and bignum), and since they are one package, a program
-declares only gslib.
+modules a program imports are compiled. The libraries need one another,
+and since they are one package, a program declares only gslib, with
+goose-crypto: http needs tls, x509, asn1 and bignum, which a program
+imports as `import crypto.tls.handshake;`, and gslib's own modules the
+same way.
 
 The C is net's sockets
 (`net/src/net.c`, behind `net.goose`: `import gslib.net;`, then
@@ -1297,16 +1215,14 @@ rather than C of their own, and Windows' DLLs through Goose extern blocks
 
 ```
 gslib.goose, gslib.build              the package's entry and its sidecar
-<group>/<lib>.goose                   each library's main module (crypto/tls.goose)
-<group>/<lib>/*.goose                 its other modules (crypto/tls/handshake.goose)
+<group>/<lib>.goose                   each library's main module (net/http.goose)
+<group>/<lib>/*.goose                 its other modules (net/http/fetch.goose)
 <group>/<lib>/test, tools            its programs (excluded from the package in gslib.build)
 <group>/<lib>/scripts                 its test runners, differentials, interop
 <group>/<lib>/README.md               its documentation
 compress.goose, compress/             compress, laid out the same way at the top
-entropy.goose, entropy/               entropy, the same
+openpgp.goose, openpgp/               openpgp, the same
 net.goose, net/                       net's sockets (net/src), addresses (net/ip.goose) and IDNA; net/ is also http's and ldap's group
-websocket.goose, websocket/           websocket, the same
-quic.goose, quic/                     quic, the same
 mime.goose, mime/                     mime, the same
 mail.goose, mail/                     mail, the same
 acme.goose, acme/                     acme, the same
@@ -1325,6 +1241,7 @@ service.goose, service/, service/src/ service, the same, and its C
 sys.goose, sys/, sys/src/             sys and its modules (registry, windows, unix, term, process), the same, and its C
 sspi.goose, sspi/                     sspi, the same
 regex.goose, regex/                   regex, the same
+tools/ssh/                            goose-ssh, goose-sshd, goose-scp, goose-sftp-server and goose-ssh-keygen, on goose-crypto's ssh, and their live interop
 examples/<lib>/                       each library's examples (excluded too)
 scripts/run_all.py            every library's unit tests
 scripts/split.py              the standalone repositories, synced from here
@@ -1336,25 +1253,29 @@ Makefile                      the programs, checks and tests
 Each library came from a repository of its own (bigmongoose, asn1goose,
 x509goose, tlsgoose, sshgoose, ldapgoose, yamlgoose, httpgoose,
 compressgoose, mimegoose), and `git log --follow -- <group>/<lib>` shows that history.
+The cryptography (entropy, bignum, asn1, x509, tls and ssh) was here up to
+v0.9.5 and is goose-crypto's since, with its history.
 
 Those repositories still publish each library as a package of its own,
 and `scripts/split.py` keeps them in step with gslib: run from gslib's
 top, it copies a library's modules, C, tests, tools, scripts, README and
 examples into its repository beside gslib.git and rewrites the imports
-for a package of its own (`import gslib.crypto.tls.handshake;` becomes
-`import tls.handshake;`, and a library that needs another declares it, as
-`import bignum from "SorinS/bigmongoose@v0.9.5";`). net and ntlm, which
-http needs, have repositories of their own too (netgoose, ntlmgoose), and
-so does entropy (entropygoose), which the libraries import by name alone,
-with no requirement line, so that a program's root can declare another
-package in its place. The
+for a package of its own (`import gslib.net.http.fetch;` becomes
+`import http.fetch;`, and a library that needs another declares it, as
+`import net from "SorinS/netgoose@v0.9.5";`). net and ntlm, which http
+needs, have repositories of their own too (netgoose, ntlmgoose). A
+library that needs goose-crypto keeps its `crypto.*` imports and declares
+it at the version gslib.goose names (`import crypto from
+"SorinS/goose-crypto@v0.9.5";`); bigmongoose, asn1goose, x509goose,
+tlsgoose and entropygoose are retired, their libraries being
+goose-crypto's, and sshgoose has no sync while ssh is goose-crypto's too. The
 table at the top of the script maps each library to its repository and
 lists what is left out and why; the dependencies come from the imports,
 and a library needing one with no repository, or a cycle, stops it.
 
 ```bash
 python3 scripts/split.py --graph               # who needs whom, and the order to tag and push in
-python3 scripts/split.py --mode local          # sibling paths (../bigmongoose.git), to test the set
+python3 scripts/split.py --mode local          # sibling paths (../netgoose.git), to test the set
 python3 scripts/split.py --dry-run             # what would change in each repository
 python3 scripts/split.py                       # GitHub pins at gslib's tag, as published
 ```
@@ -1396,6 +1317,9 @@ its examples.
 
 ## Requirements
 
+goose-crypto v0.9.5, beside gslib.git as goose-crypto.git for the tests
+that read its vectors (the fuzz targets, mail's and sspi's live checks).
+
 goose.git's master from 0df078fe (#345, v2026.4-69) on: bignum copies
 with `copy_from`, which #345 added (it renamed `copy_into`). That also
 covers what earlier releases needed: entropy takes its bytes from
@@ -1419,7 +1343,7 @@ make build      # the programs into ../bin (BIN=dir for another): goose-http, go
                 # goose-ldapsearch, goose-ldapadd, goose-ldapmodify and the other ldap tools,
                 # goose-krb5, goose-gss, goose-dig, goose-dnsd, goose-mail, goose-pgp, goose-acme,
                 # goose-oauth, goose-ts, goose-est, goose-scep, goose-saml, goose-ntlm, goose-tpm,
-                # goose-webauthn, goose-wscat, goose-wsecho
+                # goose-webauthn
 make check      # type-check every tool and example
 ```
 
@@ -1434,16 +1358,15 @@ make test-native          # also built with the C compiler
 make interop              # live: OpenSSL, Go, OpenSSH, OpenLDAP, curl, nghttp2, h2spec, pkcs11-tool, dig, miekg/dns,
                           # mailpit, dovecot, dkimpy, gpg, Pebble, OpenBao, node-oidc-provider,
                           # digitorus/timestamp, signxml, xmlsec, GlobalSign's EST, micromdm's SCEP,
-                          # pyspnego, impacket, go-ntlmssp, swtpm, tpmemu, python-fido2, py_webauthn, go-webauthn,
-                          # Autobahn|Testsuite, Python's websockets, aioquic, quic-go
+                          # pyspnego, impacket, go-ntlmssp, swtpm, tpmemu, python-fido2, py_webauthn, go-webauthn
 make differential         # against Go (net/http, net/url, hpack, compress, mime, jwx, miekg/dns), zlib, openssl,
                           # libxml2 (lxml, xmlsec), go-tpm, cbor2, the Rust regex crate
 make live-service         # installs, starts, kills, stops and uninstalls a real service (a user's
                           # systemd unit or launchd agent; on Windows, as an administrator)
-make live-sspi            # Windows: Schannel against gslib's TLS server and public sites, Negotiate
+make live-sspi            # Windows: Schannel against goose-crypto's TLS server and public sites, Negotiate
                           # against gslib's NTLM acceptor
 make test-all             # check, test, interop and differential
-python3 scripts/run_all.py [--native] [--only http,tls]   # what make test runs
+python3 scripts/run_all.py [--native] [--only http,ldap]   # what make test runs
 ```
 
 Each library's README lists its differentials (against Go, Python's zlib

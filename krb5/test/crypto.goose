@@ -1,4 +1,4 @@
-// krb5.crypto against the RFCs' vectors: n-fold and DES3's DR and DK and
+// krb5.krb5_crypto against the RFCs' vectors: n-fold and DES3's DR and DK and
 // string-to-key (RFC 3961 Appendix A), AES string-to-key and CTS (RFC 3962
 // Appendix B), the SHA-2 types (RFC 8009 Appendix A), Camellia (RFC 6803
 // §10: every string-to-key, derivation, encryption and checksum), MIT's
@@ -8,8 +8,9 @@
 
 import std;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.krb5;
-import gslib.krb5.crypto;
+import gslib.krb5.krb5_crypto;
 import tv;
 
 fn nfold_vectors() {

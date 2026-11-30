@@ -11,10 +11,11 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.key;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.keygen;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import gslib.openpgp;
+import gslib.openpgp.key;
+import gslib.openpgp.keyring;
+import gslib.openpgp.keygen;
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.pgp;

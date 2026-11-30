@@ -9,7 +9,7 @@
 // description extension: the challenge, no allApplications, a generated
 // key for signing); apple (the nonce extension). The certificates of a
 // statement are the credential record's trust path, checked against the
-// RP's roots with crypto/x509.
+// RP's roots with goose-crypto's x509.
 
 namespace webauthn;
 
@@ -18,7 +18,7 @@ import json;
 import webauthn;
 import encoding.cbor;
 import encoding.cbor.cose;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.x509;
 import crypto.x509.verify;
 import crypto.x509.pool;

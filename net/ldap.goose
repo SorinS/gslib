@@ -12,7 +12,7 @@
 namespace ldap;
 
 import std;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 
 // protocolOp tags (RFC 4511 §4.2-4.14): [APPLICATION n], as identifier octets.

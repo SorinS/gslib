@@ -14,10 +14,11 @@
 
 import std;
 import gslib from "../..";
-import gslib.encoding.asn1;
-import gslib.crypto.ssh;
-import gslib.crypto.ssh.keys;
-import gslib.crypto.x509;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.asn1;
+import crypto.ssh;
+import crypto.ssh.keys;
+import crypto.x509;
 
 let PASS = "correct horse";
 

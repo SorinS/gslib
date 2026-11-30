@@ -1,6 +1,6 @@
 // Fuzz target: tls_hs. TLS handshakes in memory, the peer's bytes from the
 // input. The configurations are fixed (P-256 server certificate and root
-// from crypto/tls/test/vectors, fixed DRBG seeds, clock and ticket key), so
+// from goose-crypto's tls/test/vectors, fixed DRBG seeds, clock and ticket key), so
 // a run is deterministic and a recorded peer flight replays exactly. The
 // first byte picks the path (data[0] % 5) and variants (data[0] / 5):
 //   0: a server fed the input as records (server_feed): ClientHello
@@ -27,14 +27,15 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.tls;
-import gslib.crypto.bignum;
-import gslib.encoding.asn1;
-import gslib.crypto.x509;
-import gslib.crypto.tls.handshake;
-import gslib.crypto.tls.record;
-import gslib.crypto.tls.ech;
-import gslib.crypto.x509.pool;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.tls;
+import crypto.bignum;
+import crypto.asn1;
+import crypto.x509;
+import crypto.tls.handshake;
+import crypto.tls.record;
+import crypto.tls.ech;
+import crypto.x509.pool;
 
 let NOW: i64 = 1800000000;
 
@@ -49,9 +50,9 @@ fn unhex(s: const u8[:]) -> u8[>..] {
     return out;
 }
 
-// A field of crypto/tls/test/vectors/hs_certs.txt, as its test reads them.
+// A field of goose-crypto's tls/test/vectors/hs_certs.txt, as its test reads them.
 fn field(kind: const u8[:], idx: i64) -> u8[>..] {
-    for line in split(embed_file("../../crypto/tls/test/vectors/hs_certs.txt"), '\n') {
+    for line in split(embed_file("../../../goose-crypto.git/tls/test/vectors/hs_certs.txt"), '\n') {
         let w = words(line);
         if w.len < 3 { continue; }
         if w[0] == kind && (kind == "root" || kind == "clientca") { return unhex(w[idx - 1]); }

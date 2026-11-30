@@ -10,9 +10,10 @@
 
 import std;
 import gslib from "../..";
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.pool;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.pool;
 import gslib.mail;
 import gslib.mail.message;
 import gslib.mail.smime;

@@ -10,7 +10,7 @@ alone brings in no cryptography. WebAuthn (`webauthn`) is built on both.
 | Module | What |
 |---|---|
 | `encoding/cbor.goose` | `decode`, `decode_at` into `Node`s, with `Options`; the readers (`as_i64`, `as_u64`, `as_bytes`, `as_text`, `string_into`, `as_f64`, `as_bool`, `as_tag`, `element`, `each`, `each_pair`, `map_get_int`, `map_get_text`, `raw`); the writers (`put_uint`, `put_int`, `put_negint`, `put_bytes`, `put_text`, `put_array`, `put_map`, `put_tag`, `put_bool`, `put_null`, `put_undefined`, `put_simple`, `put_float`, `put_double`); `sort_map`; `canonical`, `to_canonical`; `diag`; `valid_utf8` |
-| `encoding/cbor/cose.goose` | `Key` (EC2 P-256/384/521, OKP Ed25519/Ed448, RSA to 8192 bits); `decode`, `decode_at`, `from_cbor`, `encode`, `validate`; `fits`, `verify`; `to_jwk`, `from_jwk`, `to_spki`, `from_spki`, `from_cert` (through `jwx` and `crypto/x509`); the algorithm names and ids |
+| `encoding/cbor/cose.goose` | `Key` (EC2 P-256/384/521, OKP Ed25519/Ed448, RSA to 8192 bits); `decode`, `decode_at`, `from_cbor`, `encode`, `validate`; `fits`, `verify`; `to_jwk`, `from_jwk`, `to_spki`, `from_spki`, `from_cert` (through `jwx` and `crypto.x509`); the algorithm names and ids |
 
 ### What the decoder takes
 
@@ -84,6 +84,7 @@ as WebAuthn and X.509 have them, or r || s (COSE_Sign1's) with
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
 
@@ -101,7 +102,7 @@ cbor::sort_map(out, 0);                     // {1: 2, 3: -7}
 
 let key, ek = cose::decode(cose_key_bytes);
 let ev = cose::verify(key, cose::ES256, signed, der_signature);
-let spki, es = cose::to_spki(key);          // for crypto/x509
+let spki, es = cose::to_spki(key);          // for crypto.x509
 ```
 
 A `Node` array may be indexed (`doc[i]`); `element`, `map_get_int` and
@@ -154,7 +155,7 @@ SubjectPublicKeyInfo. With a file, its CBOR in diagnostic notation.
   written back byte for byte, and its §16.2 assertion verified; keys of
   every kind (P-256, P-384, P-521, Ed25519, Ed448, RSA 2048) through
   SubjectPublicKeyInfo, JWK and COSE and back, every algorithm signing
-  (crypto/x509) and verifying, signatures changed, every other
+  (crypto.x509) and verifying, signatures changed, every other
   algorithm refused on each key; and hostile keys: private parts, a
   compressed point, a point off the curve, short coordinates, a P-256
   point labelled P-384, no kty, a symmetric key, kty as text, an unknown

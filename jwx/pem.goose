@@ -1,4 +1,4 @@
-// jwx.pem: JWKs from and to PEM and DER, through crypto/x509: private keys
+// jwx.pem: JWKs from and to PEM and DER, through goose-crypto's x509: private keys
 // (PKCS #8, SEC 1, PKCS #1), public keys (SubjectPublicKeyInfo) and
 // certificates, as jwx's jwk.ParseKey(..., WithPEM(true)) and
 // jwk.FromRaw read them. RSA, EC (P-256, P-384, P-521), Ed25519, Ed448
@@ -16,7 +16,7 @@ import jwx.jwa;
 import jwx.jwk;
 import crypto.x509;
 import crypto.x509.keys;
-import encoding.asn1;
+import crypto.asn1;
 import crypto.bignum;
 import crypto.bignum.ec;
 import crypto.bignum.ed25519;

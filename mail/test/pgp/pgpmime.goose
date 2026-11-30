@@ -11,9 +11,10 @@
 import std;
 import os;
 import gslib from "../../..";
-import gslib.crypto.openpgp;
-import gslib.crypto.openpgp.keyring;
-import gslib.crypto.openpgp.message;
+import crypto from "SorinS/goose-crypto@v0.9.5";
+import gslib.openpgp;
+import gslib.openpgp.keyring;
+import gslib.openpgp.message;
 import gslib.mail;
 import gslib.mail.pgp;
 

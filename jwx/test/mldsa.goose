@@ -11,14 +11,15 @@ import std;
 import os;
 import json;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;
 import gslib.jwx.jws;
 import gslib.jwx.jwe;
 import gslib.jwx.jwt;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.mldsa;
+import crypto.bignum;
+import crypto.bignum.mldsa;
 import tv;
 
 fn unhex(s: const u8[:]) -> u8[>..] {

@@ -13,7 +13,7 @@
 //   kmip.attributes      attributes, one list rendered for 1.x or 2.x
 //   kmip.objects         managed objects
 //   kmip.formats         key formats, converted
-//   kmip.crypto          the ciphers, MACs, hashes and signatures KMIP names
+//   kmip.kmip_crypto          the ciphers, MACs, hashes and signatures KMIP names
 //   kmip.wrap            wrapped keys
 //   kmip.split           split keys
 //   kmip.text, .xml, .json  the XML and JSON encodings

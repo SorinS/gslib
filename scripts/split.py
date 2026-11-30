@@ -2,22 +2,23 @@
 """Sync gslib's libraries into their standalone repositories.
 
 Each library in SPLITS below also lives in a repository of its own beside
-gslib.git (bigmongoose.git for bignum, tlsgoose.git for tls, ...), as a
+gslib.git (netgoose.git for net, httpgoose.git for http, ...), as a
 package named after the library. This copies a library's modules, its C
 and sidecars, tests with their vectors and expected outputs, tools,
 scripts, README and gslib's examples/<lib>/ into its repository, and
 rewrites what differs there:
 
 - imports: inside the library, gslib's package-root names become the
-  package's own (`import crypto.tls.record;` -> `import record;`), and
+  package's own (`import net.http.cookie;` -> `import cookie;`), and
   other libraries become the dependency's package (`import
-  crypto.bignum.hmac;` -> `import bignum.hmac;`), with a requirement line
-  in the entry file (`import bignum from "...";`), except for the
-  packages in SWAPPABLE, which are imported by name only;
+  net.http.fetch;` -> `import http.fetch;`), with a requirement line in
+  the entry file (`import http from "...";`). The packages in EXTERNAL, which gslib
+  itself needs (goose-crypto's `crypto`), keep their names, and the
+  requirement pins the version gslib.goose asks for;
 - root files (tests, tools, examples): `import gslib from "...";` becomes
   the declarations of the package itself and of every package it needs,
-  directly or not, and `import gslib.crypto.tls.handshake;` becomes
-  `import tls.handshake;`;
+  directly or not, and `import gslib.net.http.fetch;` becomes
+  `import http.fetch;`;
 - README and comments: gslib's import snippets and paths, the same way;
 - scripts: the paths that assumed gslib's layout.
 
@@ -27,11 +28,14 @@ stops the sync with the reason.
 
 Dependencies are declared in one of two forms:
 
-  --mode pinned   (the default) GitHub pins, `"SorinS/bigmongoose@<tag>"`,
+  --mode pinned   (the default) GitHub pins, `"SorinS/netgoose@<tag>"`,
                   what the repositories publish;
-  --mode local    sibling paths, `"../bigmongoose.git"` (as deep as the
+  --mode local    sibling paths, `"../netgoose.git"` (as deep as the
                   file is), to build and test the whole set before the
                   tags exist.
+
+An EXTERNAL package is pinned at its own tag in both modes but local,
+where it is the checkout beside gslib.git (goose-crypto.git).
 
 A root file always declares its own package by path (`".."`), so its
 tests test the working copy. Both modes write the same files but for
@@ -48,7 +52,7 @@ kept, unless --delete-other. Nothing is committed: review with git
 status and git diff in each repository.
 
     python3 scripts/split.py [--mode local|pinned] [--tag v0.9.5] [--dest DIR]
-                             [--only net,bignum] [--dry-run] [--keep-stale]
+                             [--only net,http] [--dry-run] [--keep-stale]
                              [--delete-other] [--graph]
 
 --dest is the directory holding the repositories (gslib.git's parent by
@@ -77,12 +81,10 @@ TEMPLATE_COPYRIGHT = "Copyright [yyyy] [name of copyright owner]"
 # it is in gslib, the entry being <path>.goose. A library a split needs
 # must have a row in SPLITS too.
 LIBRARIES = {
-    "entropy": "entropy",
-    "bignum": "crypto/bignum", "x509": "crypto/x509", "tls": "crypto/tls",
-    "ssh": "crypto/ssh", "openpgp": "crypto/openpgp",
-    "asn1": "encoding/asn1", "yaml": "encoding/yaml", "xml": "encoding/xml",
+    "openpgp": "openpgp",
+    "yaml": "encoding/yaml", "xml": "encoding/xml",
     "cbor": "encoding/cbor", "hex": "encoding/hex",
-    "net": "net", "http": "net/http", "ldap": "net/ldap", "websocket": "websocket", "quic": "quic",
+    "net": "net", "http": "net/http", "ldap": "net/ldap",
     "compress": "compress", "mime": "mime", "krb5": "krb5", "jwx": "jwx",
     "pkcs11": "pkcs11", "dns": "dns", "mail": "mail", "acme": "acme",
     "oauth": "oauth", "tsp": "tsp", "est": "est", "scep": "scep",
@@ -94,13 +96,19 @@ LIBRARIES = {
     "regex": "regex",
 }
 
-# Packages the libraries import by name only, with no requirement line:
-# whichever package the program's root declares under that name is the
-# one used. A requirement line would make any other source an error
-# ("declared from a different source"), and entropy is meant to be
-# replaced (a fixed generator for tests, a TPM, an HSM). Root files still
-# declare it, as they declare every package they need.
-SWAPPABLE = {"entropy"}
+# Packages gslib needs from outside, by the name gslib's modules import
+# them by (`import crypto.bignum.hmac;`): the repository, and the version
+# gslib.goose's requirement line pins. A split keeps those imports as
+# they are and declares the package at that version.
+def external_pins():
+    text = open(os.path.join(GSLIB, "gslib.goose"), encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r'^import (\w+) from "' + OWNER + r'/([\w.-]+)@([^"]+)";', text, re.M):
+        out[m.group(1)] = dict(repo=m.group(2), tag=m.group(3))
+    return out
+
+
+EXTERNAL = external_pins()
 
 # The repositories, one row each:
 #   repo      the directory beside gslib.git, without .git, and the GitHub name
@@ -112,14 +120,6 @@ SWAPPABLE = {"entropy"}
 #   readme    the README, when gslib has none for the library ({tag}: the tag)
 #   note      a paragraph added to the README's end
 SPLITS = {
-    "entropy": dict(
-        repo="entropygoose", subdirs=["scripts", "test", "README.md"],
-        gitignore=["__pycache__/"],
-        fixups=[
-            ("entropy.goose", "//   import entropy;        // from a program; `import entropy;` inside gslib",
-             "//   import entropy;        // in a program whose root declares entropy"),
-        ],
-    ),
     "net": dict(
         repo="netgoose", subdirs=["src", "scripts", "test", "ip.goose", "idna.goose", "README.md"],
         sidecar=(
@@ -153,26 +153,6 @@ SPLITS = {
             ("README.md", " DNS itself, record by record, is gslib's dns |", " |"),
         ],
     ),
-    "bignum": dict(
-        repo="bigmongoose",
-        sidecar=(
-            "// bignum's sidecar: src/cpu.h, the CPU's crypto and 64-bit limb\n"
-            "// instructions behind the cpu module, until goose's std has them.\n"
-            "// It is a header of static functions in each program's own C, so\n"
-            "// that they inline into the loops that call them; src/cpu.c is the\n"
-            "// same once more, for the library goose builds for the JIT.\n"
-            "c_headers = [\"src/cpu.h\"];\n"
-            "c_sources = [\"src/cpu.c\"];\n"
-            "\n"
-            "// Programs, not the package's modules.\n"
-            "exclude = [\"examples\", \"test\", \"scripts\", \"tools\"];\n"),
-        fixups=[
-            ("README.md", "gslib's `examples/factorial.goose`", "`examples/factorial.goose`"),
-            ("README.md", "gslib's `examples/bigint_speed.goose`", "`examples/bigint_speed.goose`"),
-            ("scripts/ct_audit.py", 'os.path.join(ROOT, "..", "bignum.goose")', 'os.path.join(ROOT, "bignum.goose")'),
-        ],
-    ),
-    "asn1": dict(repo="asn1goose"),
     "compress": dict(
         repo="compressgoose",
         fixups=[
@@ -195,16 +175,6 @@ SPLITS = {
         ],
     ),
     "mime": dict(repo="mimegoose"),
-    "x509": dict(
-        repo="x509goose",
-        gitignore=["!examples/*.pem", "!examples/*.p12"],
-        fixups=[
-            ("scripts/gen_vectors.py", 'os.path.join(ROOT, "..", "tls", "test", "vectors", "rfc8448.txt")',
-             'os.path.join(ROOT, "..", "tlsgoose.git", "test", "vectors", "rfc8448.txt")'),
-        ],
-    ),
-    "tls": dict(repo="tlsgoose"),
-    "ssh": dict(repo="sshgoose"),
     "ntlm": dict(
         repo="ntlmgoose",
         exclude=[
@@ -225,28 +195,6 @@ SPLITS = {
             "the HTTP client example are not here: they need krb5, dns and http,\n"
             "and http needs ntlm. They are in gslib (`ntlm/tools`, `ntlm/scripts`,\n"
             "`examples/ntlm`).\n"),
-    ),
-    "quic": dict(
-        repo="quicgoose",
-        gitignore=["__pycache__/"],
-        fixups=[
-            ("README.md", "make test-quic                             # or: cd quic && python3 scripts/run_tests.py",
-             "python3 scripts/run_tests.py"),
-            ("README.md", "make interop-quic                          # Linux with Docker",
-             "python3 scripts/interop.py                 # Linux with Docker"),
-            ("README.md", "`scripts/interop.py` (`make interop-quic`)", "`scripts/interop.py`"),
-        ],
-    ),
-    "websocket": dict(
-        repo="websocketgoose",
-        gitignore=["__pycache__/"],
-        fixups=[
-            ("README.md", "make test-websocket                        # or: cd websocket && python3 scripts/run_tests.py",
-             "python3 scripts/run_tests.py"),
-            ("README.md", "make interop-websocket                     # Linux with Docker",
-             "python3 scripts/interop.py                 # Linux with Docker"),
-            ("README.md", "`scripts/interop.py` (`make interop-websocket`)", "`scripts/interop.py`"),
-        ],
     ),
     "radius": dict(
         repo="radiusgoose",
@@ -342,7 +290,7 @@ SPLITS = {
             "dylibs_macos = [\"secur32=-\", \"crypt32=-\", \"kernel32=-\"];\n"
             "dylibs_linux = [\"secur32=-\", \"crypt32=-\", \"kernel32=-\"];\n"),
         exclude=[
-            # The live check builds gslib's TLS server (crypto/tls/tools) and goose-ntlm.
+            # The live check builds goose-crypto's TLS server (tls/tools) and goose-ntlm.
             "sspi/scripts/sspi_check.py",
         ],
         gitignore=["__pycache__/"],
@@ -416,11 +364,17 @@ def lib_of(module):
         if module == d or module.startswith(d + "."):
             if best is None or len(d) > len(dotted(LIBRARIES[best])):
                 best = name
+    if best is None:
+        for name in EXTERNAL:
+            if module == name or module.startswith(name + "."):
+                return name
     return best
 
 
 def rename(module, lib):
     """gslib's package-root module name -> the standalone package's name."""
+    if lib in EXTERNAL:
+        return module
     return lib + module[len(dotted(LIBRARIES[lib])):]
 
 
@@ -519,6 +473,8 @@ def root_gslib_libs(lib, p, seen=None):
             if other is None:
                 die(f"{p}: import {mod}: not a gslib library")
             out.add(other)
+        elif lib_of(mod) in EXTERNAL:
+            out.add(lib_of(mod))
         elif mod != "gslib":
             # A helper beside the file (import tv; or import .sysnet;).
             helper = os.path.normpath(os.path.join(os.path.dirname(p), mod.lstrip(".").replace(".", "/") + ".goose"))
@@ -575,6 +531,8 @@ class Ctx:
         self.libs, self.lib_deps, self.order = libs, lib_deps, order
 
     def pin(self, name):
+        if name in EXTERNAL:
+            return f"{OWNER}/{EXTERNAL[name]['repo']}@{EXTERNAL[name]['tag']}"
         return f"{OWNER}/{SPLITS[name]['repo']}@{self.tag}"
 
     def source(self, name, lib, repo_file):
@@ -584,10 +542,14 @@ class Ctx:
             return os.path.relpath(os.path.join(self.dest, lib.repo + ".git"), here)
         if self.mode == "pinned":
             return self.pin(name)
+        if name in EXTERNAL:
+            # The checkout beside gslib.git, wherever the repositories are.
+            return os.path.relpath(os.path.join(os.path.dirname(GSLIB), EXTERNAL[name]["repo"] + ".git"), here)
         return os.path.relpath(os.path.join(self.dest, SPLITS[name]["repo"] + ".git"), here)
 
     def ordered(self, names):
-        return [n for n in self.order if n in names]
+        """names in the tag order, the EXTERNAL packages first."""
+        return [n for n in EXTERNAL if n in names] + [n for n in self.order if n in names]
 
 
 GSLIB_REF_RE = re.compile(r'\bgslib\.([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)')
@@ -630,7 +592,7 @@ def rewrite_script(text, lib):
 def rewrite_library_module(text, ctx, lib, gpath):
     """A module of the library: package-relative imports, requirements in the entry."""
     is_entry = gpath == lib.path + ".goose"
-    deps = ctx.ordered(ctx.lib_deps[lib.name] - SWAPPABLE)
+    deps = ctx.ordered(ctx.lib_deps[lib.name])
     out, req_at, seen_req = [], None, set()
     for line in text.splitlines(True):
         m = IMPORT_RE.match(line.rstrip("\n"))
@@ -646,12 +608,9 @@ def rewrite_library_module(text, ctx, lib, gpath):
             new = lib.name if mod == dotted(lib.path) else mod[len(dotted(lib.path)) + 1:]
             out.append(f"{ind}import {new};{tail}\n")
             continue
-        if other not in SPLITS:
+        if other not in SPLITS and other not in EXTERNAL:
             die(f"{gpath}: import {mod}: {other} has no repository")
-        if other in SWAPPABLE:
-            out.append(f"{ind}import {rename(mod, other)};{tail}\n")
-            continue
-        if is_entry and mod == dotted(LIBRARIES[other]):
+        if is_entry and other in LIBRARIES and mod == dotted(LIBRARIES[other]):
             # The requirement imports the entry: this line becomes it.
             if req_at is None:
                 req_at = len(out)
@@ -682,7 +641,7 @@ def rewrite_program(text, ctx, lib, gpath):
     if root:
         need = root_gslib_libs(lib, gpath) | {lib.name}
         for n in need:
-            if n not in SPLITS:
+            if n not in SPLITS and n not in EXTERNAL:
                 die(f"{gpath} needs {n}, which has no repository (exclude the file, or add {n})")
         declared = closure(need, ctx.lib_deps)
     out = []
@@ -692,6 +651,8 @@ def rewrite_program(text, ctx, lib, gpath):
             out.append(line)
             continue
         ind, mod, src, tail = m.groups()
+        if mod in EXTERNAL and src is not None:
+            continue                        # declared with the others below
         if mod == "gslib" and src is not None:
             names = [lib.name] + [n for n in ctx.ordered(declared) if n != lib.name]
             for n in names:
@@ -736,6 +697,8 @@ def rewrite_readme(text, ctx, lib):
                             nb.append(f'{ind}import {d} from "{ctx.pin(d)}";{c}\n')
                         continue
                     m = IMPORT_RE.match(b.rstrip("\n"))
+                    if m and m.group(2) in EXTERNAL and m.group(3) is not None:
+                        continue
                     if m and m.group(2).startswith("gslib."):
                         mod = m.group(2)[len("gslib."):]
                         other = lib_of(mod)
@@ -922,7 +885,7 @@ def main():
     for n, lib in libs.items():
         deps = library_deps(lib)
         for d, why in deps.items():
-            if d not in SPLITS:
+            if d not in SPLITS and d not in EXTERNAL:
                 die(f"{n} needs {d}, which has no repository ({why})")
         lib_deps[n] = set(deps)
     for n, lib in libs.items():
@@ -930,7 +893,7 @@ def main():
         for p in lib.files:
             if p.endswith(".goose") and p not in lib.lib_files and is_root(lib.gslib_text(p)):
                 rd |= root_gslib_libs(lib, p)
-        missing = rd - set(SPLITS)
+        missing = rd - set(SPLITS) - set(EXTERNAL)
         if missing:
             die(f"{n}'s tests, tools or examples need {', '.join(sorted(missing))}, which have no repository")
         root_deps[n] = closure(rd, lib_deps) - closure({n}, lib_deps)
@@ -945,7 +908,7 @@ def main():
 
     if args.graph:
         for n in order:
-            print(f"{n:9} {SPLITS[n]['repo'] + '.git':18} needs {', '.join(ctx_order(order, lib_deps[n])) or '-'}"
+            print(f"{n:9} {SPLITS[n]['repo'] + '.git':18} needs {', '.join(ctx_order(order, lib_deps[n], True)) or '-'}"
                   + (f"; its tests, tools and examples also {', '.join(ctx_order(order, root_deps[n]))}" if root_deps[n] else ""))
         print("tag and push in this order: " + ", ".join(SPLITS[n]["repo"] for n in order))
         return
@@ -971,8 +934,8 @@ def main():
         print("(dry run: nothing written)")
 
 
-def ctx_order(order, names):
-    return [n for n in order if n in names]
+def ctx_order(order, names, external=False):
+    return ([n for n in EXTERNAL if n in names] if external else []) + [n for n in order if n in names]
 
 
 if __name__ == "__main__":

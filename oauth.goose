@@ -46,7 +46,7 @@ import jwx.jwt;
 import crypto.bignum;
 import crypto.bignum.sha256;
 import crypto.bignum.hmac;
-import entropy;
+import crypto.entropy;
 import crypto.tls;
 import crypto.tls.handshake;
 import net.http;

@@ -2,7 +2,7 @@
 // leave it: an RSA-2048 pair signing with PKCS #1 v1.5 and PSS, and a P-256
 // pair signing with ECDSA. The token verifies each signature (and refuses
 // it over another message); then the public keys are read out (the
-// modulus, the EC point) and crypto/bignum verifies the same signatures,
+// modulus, the EC point) and goose-crypto's bignum verifies the same signatures,
 // as a peer holding only the public key would.
 //
 //   goose examples/pkcs11/sign_verify.goose -- [MODULE [PIN]]
@@ -15,10 +15,11 @@
 import std;
 import os;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.rsa;
-import gslib.crypto.bignum.ec;
+import crypto.bignum;
+import crypto.bignum.rsa;
+import crypto.bignum.ec;
 
 fn arg_or_env(i: i64, name: const u8[:]) -> u8[>..] {
     var v: u8[>..] = [];

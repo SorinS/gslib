@@ -36,7 +36,7 @@ import crypto.bignum.modes;
 import crypto.bignum.keywrap;
 import crypto.bignum.hmac;
 import crypto.bignum.ct;
-import entropy;
+import crypto.entropy;
 
 let XENC_NS:   const u8[:] = "http://www.w3.org/2001/04/xmlenc#";
 let XENC11_NS: const u8[:] = "http://www.w3.org/2009/xmlenc11#";

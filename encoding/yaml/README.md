@@ -75,6 +75,7 @@ package is needed.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";   // or a path to gslib.git
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.yaml;
 
 var doc: yaml::Node[>..] = [];

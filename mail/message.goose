@@ -40,8 +40,8 @@ import mime;
 import mime.encodedword;
 import mime.quotedprintable;
 import mime.types_builtin;
-import encoding.asn1;
-import entropy;
+import crypto.asn1;
+import crypto.entropy;
 import mail;
 import mail.address;
 

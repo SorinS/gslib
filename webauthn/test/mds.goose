@@ -10,21 +10,22 @@
 import std;
 import base64;
 import gslib from "../..";
+import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.webauthn;
 import gslib.webauthn.register;
 import gslib.webauthn.mds;
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
-import gslib.crypto.x509;
-import gslib.crypto.x509.keys;
-import gslib.crypto.x509.create;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;
 import gslib.jwx.jws;
 import gslib.jwx.pem;
-import gslib.crypto.bignum;
-import gslib.crypto.bignum.sha256;
+import crypto.bignum;
+import crypto.bignum.sha256;
 import tv;
 
 let A1 = "11111111-2222-3333-4444-555555555555";
