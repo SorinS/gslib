@@ -8,8 +8,10 @@ to assembly at -O2 and -O3 (-S), and checks that the generated bodies of:
   - gsl_ct_probe_eq16     (ct_eq_bytes on 16-byte tags)
   - gsl_ct_probe_eq32     (ct_eq_bytes on 32-byte tags)
 contain zero secret-dependent conditional branch instructions (x86-64 and arm64).
-The only permitted branch in a Goose `export fn` is the runtime entry check
-(`gs_entry_state` -> `gs_export_refused`).
+Permitted branches:
+  - Goose `export fn` runtime entry guard (`gs_entry_state` -> `gs_export_refused`).
+  - Public constant-bound backward loop counter in `eq16`/`eq32` if a compiler
+    chooses not to fully unroll the 16/32-byte loop.
 
     python3 scripts/verify_ct_asm.py [--goose PATH] [--cc gcc|clang] [--dump]
 """
@@ -35,11 +37,16 @@ COND_BRANCHES = {
 }
 
 PROBES = [
-    "gsl_ct_probe_select",
-    "gsl_ct_probe_lt",
-    "gsl_ct_probe_eq16",
-    "gsl_ct_probe_eq32",
+    ("gsl_ct_probe_select", False),
+    ("gsl_ct_probe_lt", False),
+    ("gsl_ct_probe_eq16", True),
+    ("gsl_ct_probe_eq32", True),
 ]
+
+LABEL_RE = re.compile(r"^\s*(\.?L[A-Za-z0-9_]+):(?:\s*(?:[#;@//].*)?)?$")
+CONST_CMP_RE = re.compile(
+    r"^(?:cmp[bwlq]?|sub[bwlq]?|subs|add[bwlq]?|adds|inc[bwlq]?|dec[bwlq]?)\b.*(?:\$|#)"
+)
 
 
 def find_goose(arg):
@@ -103,18 +110,21 @@ fn main() {
 
 def extract_fn_raw(asm_text, name):
     lines = asm_text.splitlines()
-    start_re = re.compile(rf"^_?{re.escape(name)}(?:_[A-Za-z0-9_]+)?:\s*$")
-    end_re = re.compile(r"^\s*\.(cfi_endproc|seh_endproc)\b|^[A-Za-z_][A-Za-z0-9_.]*:\s*$")
+    start_re = re.compile(rf"^(_?{re.escape(name)}(?:_[A-Za-z0-9_]+)?):(?:\s*(?:[#;@//].*)?)?$")
+    end_re = re.compile(
+        r"^\s*\.(cfi_endproc|seh_endproc)\b|^[A-Za-z_][A-Za-z0-9_.]*:(?:\s*(?:[#;@//].*)?)?$"
+    )
     in_fn = False
     sym = ""
     raw = []
     for line in lines:
         if not in_fn:
-            if start_re.match(line):
+            m = start_re.match(line)
+            if m:
                 in_fn = True
-                sym = line.rstrip(":")
+                sym = m.group(1)
         else:
-            if end_re.match(line):
+            if not LABEL_RE.match(line) and end_re.match(line):
                 break
             raw.append(line)
     return sym, raw
@@ -123,14 +133,13 @@ def extract_fn_raw(asm_text, name):
 def refused_labels(raw_lines):
     """Return local labels whose basic block immediately calls gs_export_refused."""
     allowed = set()
-    label_re = re.compile(r"^\s*(\.?L[A-Za-z0-9_]+):\s*$")
     for idx, line in enumerate(raw_lines):
-        m = label_re.match(line)
+        m = LABEL_RE.match(line)
         if not m:
             continue
         lbl = m.group(1)
-        for follow in raw_lines[idx + 1:idx + 8]:
-            if label_re.match(follow):
+        for follow in raw_lines[idx + 1:idx + 10]:
+            if LABEL_RE.match(follow):
                 break
             if "gs_export_refused" in follow:
                 allowed.add(lbl)
@@ -138,14 +147,33 @@ def refused_labels(raw_lines):
     return allowed
 
 
-def check_probe(asm_text, name, dump):
+def strip_asm_comment(line):
+    for sep in ("#", ";", "//"):
+        if sep in line:
+            # Keep immediate `#N` in arm64 instructions (preceded by comma or space before digit/minus).
+            if sep == "#":
+                m = re.search(r"(?:^|\s)#(?![0-9\-])", line)
+                if m:
+                    line = line[:m.start()]
+            else:
+                line = line.split(sep, 1)[0]
+    return line.strip()
+
+
+def check_probe(asm_text, name, allow_const_loop, dump):
     sym, raw = extract_fn_raw(asm_text, name)
     insns = []
+    label_pos = {}
     for line in raw:
-        s = line.strip()
-        if not s or s.startswith((".", "#", ";", "//")):
+        m = LABEL_RE.match(line)
+        if m:
+            label_pos[m.group(1)] = len(insns)
+            continue
+        s = strip_asm_comment(line)
+        if not s or s.startswith("."):
             continue
         insns.append(s)
+
     if not insns:
         print(f"FAIL  {name}: symbol not found in assembly")
         return False
@@ -160,10 +188,15 @@ def check_probe(asm_text, name, dump):
         target = parts[1].split(",")[-1].strip() if len(parts) > 1 else ""
         if target in allowed_targets:
             continue
-        # Also allow inverted `gs_entry_state` check where fall-through calls gs_export_refused.
-        window = " ".join(insns[max(0, idx - 2):idx + 3])
+        window = " ".join(insns[max(0, idx - 3):idx + 4])
         if "gs_entry_state" in window and "gs_export_refused" in window:
             continue
+        # Public constant-bound loop counter backward jump (only for eq16/eq32).
+        if allow_const_loop and target in label_pos and label_pos[target] <= idx:
+            prev = insns[idx - 1] if idx > 0 else ""
+            prev2 = insns[idx - 2] if idx > 1 else ""
+            if CONST_CMP_RE.match(prev.lower()) or CONST_CMP_RE.match(prev2.lower()):
+                continue
         bad.append(ins)
 
     if bad:
@@ -195,7 +228,7 @@ def main():
             with open(probe_path, "w", encoding="utf-8") as f:
                 f.write(probe_source(is_monorepo))
             p = subprocess.run([goose, "-O2", "-o", out_c, probe_path],
-                               check=False, cwd=ROOT, capture_output=True, text=True)
+                               cwd=ROOT, capture_output=True, text=True)
             if p.returncode != 0:
                 sys.stderr.write(p.stdout + p.stderr)
                 sys.exit(f"goose C emit failed (exit {p.returncode})")
@@ -207,15 +240,15 @@ def main():
         for opt in ("-O2", "-O3"):
             out_s = os.path.join(tmp, f"probe_{opt[1:]}.s")
             p = subprocess.run([cc, opt, "-S", f"-I{include_dir}", out_c, "-o", out_s],
-                               check=False, capture_output=True, text=True)
+                               capture_output=True, text=True)
             if p.returncode != 0:
                 sys.stderr.write(p.stdout + p.stderr)
                 sys.exit(f"{cc} {opt} -S failed (exit {p.returncode})")
 
-            asm_text = open(out_s, encoding="utf-8", errors="replace").read()  # noqa: SIM115
+            asm_text = open(out_s, encoding="utf-8", errors="replace").read()
             print(f"--- {cc} {opt} ---")
-            for name in PROBES:
-                if not check_probe(asm_text, name, args.dump):
+            for name, allow_loop in PROBES:
+                if not check_probe(asm_text, name, allow_loop, args.dump):
                     failed += 1
 
     if failed:
