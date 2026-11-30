@@ -93,7 +93,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/goose-bin
-          key: goose-master-${{ runner.os }}-${{ runner.arch }}-${{ steps.goose_sha.outputs.sha }}
+          key: goose-master-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.goose_sha.outputs.sha }}
 
       - name: Set up MSVC developer shell (Windows MSVC)
         if: runner.os == 'Windows' && matrix.cc == 'cl'
@@ -121,6 +121,7 @@ jobs:
           else
             cp "${RUNNER_TEMP}/goose-build/goose" "${RUNNER_TEMP}/goose-bin/goose"
           fi
+          cp -R "${RUNNER_TEMP}/goose-src/stdlib" "${RUNNER_TEMP}/goose-bin/stdlib"
 
       - name: Configure Goose PATH and C compiler
         shell: bash
