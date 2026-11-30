@@ -21,7 +21,6 @@ import os;
 import dns;
 import dns.rdata;
 import dns.edns;
-import crypto.entropy;
 
 // --- Records -------------------------------------------------------------------
 
@@ -642,7 +641,7 @@ fn msg_string(m: const Msg&) -> u8[>..] {
 // off-path attacker could guess is how forged answers get accepted.
 fn new_id() -> u16 {
     var b: u8[2] = [0; 2];
-    entropy::random_bytes(b);
+    assert(::random_bytes(b));
     return (b[0] as u16 << 8) | b[1];
 }
 

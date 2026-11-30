@@ -6,7 +6,7 @@ together and versioned together. gslib is not the compiler's standard
 library. Some of it may be proposed for that, or as a blessed package,
 later.
 
-The cryptography under it (entropy, bignum, asn1, x509, tls and ssh) is
+The cryptography under it (bignum, asn1, x509, tls and ssh) is
 [goose-crypto](https://github.com/SorinS/goose-crypto), a package of its
 own that gslib builds on; a program that declares gslib declares it too
 ([Using it](#using-it)). QUIC, HTTP/3 and WebSocket are
@@ -1322,7 +1322,7 @@ that read its vectors (the fuzz targets, mail's and sspi's live checks).
 
 goose.git's master from 0df078fe (#345, v2026.4-69) on: bignum copies
 with `copy_from`, which #345 added (it renamed `copy_into`). That also
-covers what earlier releases needed: entropy takes its bytes from
+covers what earlier releases needed: random bytes for keys come from
 `os::random_bytes`, which has ProcessPrng on Windows from ee261a4c (#346)
 on, and http's client keeps its state in a `root struct` (683ebc94 on).
 The tests ran with master as it is, v2026.4-98-g96bc6e2d, on macOS

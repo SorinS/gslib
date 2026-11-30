@@ -15,7 +15,6 @@ import gslib.mime;
 import gslib.mime.textproto;
 import gslib.mime.multipart;
 import gslib.mime.formdata;
-import crypto.entropy;
 import gslib.sys;
 import tv;
 
@@ -228,7 +227,7 @@ fn temp_base() -> u8[>..] {
 fn many_files() {
     var dir = temp_base();
     var rnd: u8[6] = [0; 6];
-    entropy::random_bytes(rnd);
+    assert(::random_bytes(rnd));
     dir.append("mimegoose-test-");
     for b in rnd { dir.push(mime::LOWERHEX[b >> 4]); dir.push(mime::LOWERHEX[b & 15]); }
     tv::check("temp dir", ::make_dir(dir));
@@ -338,7 +337,7 @@ fn is_private(path: const u8[:]) -> bool {
 fn private_temp_files() {
     var dir = temp_base();
     var rnd: u8[6] = [0; 6];
-    entropy::random_bytes(rnd);
+    assert(::random_bytes(rnd));
     dir.append("mimegoose-priv-");
     for b in rnd { dir.push(mime::LOWERHEX[b >> 4]); dir.push(mime::LOWERHEX[b & 15]); }
     tv::check("temp dir", ::make_dir(dir));

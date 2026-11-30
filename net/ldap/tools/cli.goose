@@ -20,7 +20,6 @@ import crypto.asn1;
 import crypto.x509;
 import crypto.tls;
 import crypto.tls.handshake;
-import crypto.entropy;
 import gslib.net;
 import gslib.sys;
 import gslib.sys.term;
@@ -543,7 +542,7 @@ fn bind(o: Opts&, l: Link&, cfg: const tls::ClientConfig&, c: ldap::Conn&) -> i6
                 continue;
             }
             var nonce_bytes: u8[16] = [0; 16];
-            entropy::random_bytes(nonce_bytes);
+            assert(::random_bytes(nonce_bytes));
             let resp, okr = ldap::digest_md5_response(challenge, l.host, o.authcid, o.password, hex_text(nonce_bytes));
             if !okr { let x = fail(o, "DIGEST-MD5: bad challenge"); return ldap::RESULT_DECODING_ERROR; }
             msgs.clear();

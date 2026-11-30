@@ -8,7 +8,7 @@
 namespace kmip;
 
 import std;
-import crypto.entropy;
+import os;
 import binary;
 import kmip;
 import kmip.tables;
@@ -133,7 +133,7 @@ fn op_rekey(s: Server&, owner: const u8[:], v: Version, buf: const u8[:], doc: c
     move_names(keep, own);
     var k: u8[>..] = [];
     k.resize(o.material.len, 0);
-    entropy::random_bytes(k);
+    assert(::random_bytes(k));
     let nk = symmetric_key(o.alg, k);
     var uid: u8[>..] = [];
     var old_uid: u8[>..] = [];

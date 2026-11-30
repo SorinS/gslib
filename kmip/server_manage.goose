@@ -7,7 +7,6 @@ namespace kmip;
 import std;
 import os;
 import binary;
-import crypto.entropy;
 import kmip;
 import kmip.tables;
 import kmip.messages;
@@ -75,7 +74,7 @@ fn op_query(s: const Server&, v: Version, buf: const u8[:], doc: const Node[:], 
 fn new_key_bytes(n: i64) -> u8[>..] {
     var k: u8[>..] = [];
     k.resize(n, 0);
-    entropy::random_bytes(k);
+    assert(::random_bytes(k));
     return k;
 }
 

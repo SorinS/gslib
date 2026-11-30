@@ -23,14 +23,14 @@ import crypto.bignum.rsa;
 import crypto.bignum.ec;
 import crypto.bignum.ed25519;
 import crypto.bignum.keywrap;
-import crypto.entropy;
+import os;
 import hsm;
 import tv;
 
 fn random(n: i64) -> u8[>..] {
     var b: u8[>..] = [];
     b.resize(n, 0);
-    entropy::random_bytes(b);
+    assert(::random_bytes(b));
     return b;
 }
 

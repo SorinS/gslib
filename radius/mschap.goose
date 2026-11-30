@@ -17,7 +17,7 @@ import crypto.bignum.md4;
 import crypto.bignum.sha1;
 import crypto.bignum.des;
 import crypto.bignum.ct;
-import crypto.entropy;
+import os;
 import ntlm;
 
 // The NT hash: MD4 of the password in UTF-16LE; false if not UTF-8.
@@ -158,10 +158,10 @@ fn add_mschap2(p: Packet&, user: const u8[:], pw: const u8[:]) -> Mschap2, bool 
     let h, ok = nt_password_hash(pw);
     if !ok { return m, false; }
     m.hash = h;
-    entropy::random_bytes(m.auth_ch);
-    entropy::random_bytes(m.peer_ch);
+    assert(::random_bytes(m.auth_ch));
+    assert(::random_bytes(m.peer_ch));
     var idb: u8[1] = [0];
-    entropy::random_bytes(idb);
+    assert(::random_bytes(idb));
     m.ident = idb[0];
     m.nt_resp = nt_response(m.auth_ch, m.peer_ch, user, h);
     var r: u8[>..] = [];

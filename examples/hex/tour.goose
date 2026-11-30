@@ -11,7 +11,6 @@ import gslib from "../..";
 import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.hex;
 import crypto.bignum.sha256;
-import crypto.entropy;
 
 fn main() {
     let a = args();
@@ -26,7 +25,7 @@ fn main() {
 
     // print writes a u8 array as its bytes; hex makes them readable.
     var nonce: u8[12] = [0; 12];
-    entropy::random_bytes(nonce);
+    assert(::random_bytes(nonce));
     let shown = hex::to_str(nonce);
     print("nonce: ", shown);
     assert(shown.len == 24);

@@ -11,14 +11,14 @@ import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.pkcs11;
 import crypto.bignum;
 import crypto.bignum.hmac;
-import crypto.entropy;
+import os;
 import hsm;
 import tv;
 
 fn random(n: i64) -> u8[>..] {
     var b: u8[>..] = [];
     b.resize(n, 0);
-    entropy::random_bytes(b);
+    assert(::random_bytes(b));
     return b;
 }
 

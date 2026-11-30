@@ -35,7 +35,7 @@
 namespace ntlm;
 
 import std;
-import crypto.entropy;
+import os;
 import ntlm.ntlm_crypto;
 import ntlm.messages;
 import ntlm.session;
@@ -118,7 +118,7 @@ fn set_acceptor_spn(a: Acceptor&, spn: const u8[:], required: bool) -> i64 {
 // time `now` (seconds since 1970).
 fn accept_negotiate(a: Acceptor&, msg: const u8[:], now: i64, out: u8[>..]&) -> i64 {
     var sc: u8[8] = [0; 8];
-    entropy::random_bytes(sc);
+    assert(::random_bytes(sc));
     return accept_negotiate_with(a, msg, sc, filetime(now), out);
 }
 

@@ -28,7 +28,7 @@ namespace smb;
 
 import std;
 import net;
-import crypto.entropy;
+import os;
 import ntlm;
 import krb5;
 import krb5.ccache;
@@ -284,8 +284,8 @@ fn negotiate(c: Conn&) -> i64 {
     for d in all { if d >= c.opts.min_dialect && d <= c.opts.max_dialect { c.offered.push(d); } }
     if c.offered.len == 0 { return ERR_ARG; }
     let top = c.offered[c.offered.len - 1];
-    entropy::random_bytes(c.client_guid);
-    entropy::random_bytes(c.nonce_salt);
+    assert(::random_bytes(c.client_guid));
+    assert(::random_bytes(c.nonce_salt));
     c.security_mode = SIGNING_ENABLED;
     if c.opts.require_signing { c.security_mode |= SIGNING_REQUIRED; }
     c.capabilities = 0;
@@ -295,7 +295,7 @@ fn negotiate(c: Conn&) -> i64 {
     var r = NegotiateRequest { dialects: [], security_mode: c.security_mode, capabilities: c.capabilities, guid: c.client_guid,
                                salt: [0; 32], ciphers: [], signing: [], netname: [] };
     for d in c.offered { r.dialects.push(d); }
-    entropy::random_bytes(r.salt);
+    assert(::random_bytes(r.salt));
     for x in c.opts.ciphers { r.ciphers.push(x); }
     for x in c.opts.signing { r.signing.push(x); }
     if c.server.len <= r.netname.cap { r.netname.append(c.server); }

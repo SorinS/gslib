@@ -10,11 +10,11 @@ this package, gslib's libraries each carried their own copy.
 import gslib from "SorinS/gslib@v0.9.5";
 import crypto from "SorinS/goose-crypto@v0.9.5";
 import gslib.encoding.hex;
-import crypto.entropy;
+import os;
 
 fn main() {
     var key: u8[32] = [0; 32];
-    entropy::random_bytes(key);
+    assert(::random_bytes(key));
     var shown: u8[>..] = [];
     hex::encode_ct(shown, key);                // a secret: constant time
     print("key: ", shown);                     // print alone would write the raw bytes

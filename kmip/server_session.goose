@@ -15,7 +15,7 @@
 namespace kmip;
 
 import std;
-import crypto.entropy;
+import os;
 import binary;
 import kmip;
 import kmip.tables;
@@ -295,7 +295,7 @@ fn new_ticket(s: Server&, owner: const u8[:], buf: const u8[:], doc: const Node[
     if k < 0 { return fail(REASON_SERVER_LIMIT_EXCEEDED, "too many tickets"); }
     var t = empty_ticket();
     t.value.resize(16, 0);
-    entropy::random_bytes(t.value);
+    assert(::random_bytes(t.value));
     t.owner.append(owner[..::min(owner.len, 128)]);
     let n, nok = child_int(buf, doc, p, TAG_REQUEST_COUNT);
     if nok && n < 0 { return fail(REASON_INVALID_FIELD, "a negative Request Count"); }
@@ -354,7 +354,7 @@ fn defer_item(s: Server&, owner: const u8[:], v: Version, op: u32, id: const u8[
     }
     if id.len > 64 || owner.len > 128 { return -1; }
     e.corr.resize(16, 0);
-    entropy::random_bytes(e.corr);
+    assert(::random_bytes(e.corr));
     e.owner.append(owner);
     e.op = op;
     e.id.append(id);
@@ -619,7 +619,7 @@ fn op_pkcs11(s: Server&, owner: const u8[:], buf: const u8[:], doc: const Node[:
         if k < 0 { return fail(REASON_SERVER_LIMIT_EXCEEDED, "too many PKCS#11 sessions"); }
         s.p11[k] = empty_p11();
         s.p11[k].corr.resize(16, 0);
-        entropy::random_bytes(s.p11[k].corr);
+        assert(::random_bytes(s.p11[k].corr));
         s.p11[k].owner.append(owner[..::min(owner.len, 128)]);
         put_bytes(out, TAG_CORRELATION_VALUE, s.p11[k].corr);
     } else if k < 0 {

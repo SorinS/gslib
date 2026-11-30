@@ -23,7 +23,6 @@ namespace multipart;
 import std;
 import os;
 import mime;
-import crypto.entropy;
 import sys;
 import mime.textproto;
 
@@ -166,7 +165,7 @@ fn start_spill(f: Form&) -> bool {
         if f.spill.len > 0 && f.spill[f.spill.len - 1] != '/' { f.spill.push('/'); }
         f.spill.append("multipart-");
         var rnd: u8[8] = [0; 8];
-        entropy::random_bytes(rnd);
+        assert(::random_bytes(rnd));
         for b in rnd { f.spill.push(mime::LOWERHEX[b >> 4]); f.spill.push(mime::LOWERHEX[b & 15]); }
         // New (O_EXCL, never through a link), owner-only: 0600, and an
         // owner-only DACL on Windows.

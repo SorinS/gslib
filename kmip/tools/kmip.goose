@@ -45,7 +45,7 @@ import gslib.kmip.json_encoding;
 import crypto.tls;
 import crypto.tls.handshake;
 import crypto.asn1;
-import crypto.entropy;
+import os;
 
 fn die(what: const u8[:]) { print("goose-kmip: ", what); exit(2); }
 
@@ -324,7 +324,7 @@ fn run<C>(c: C&, ver: const u8[:], a: u8[:][:], pos: const i64[:], usage: u32, k
     } else if cmd == "encrypt" {
         let gcm = kmip::CryptoParams { alg: kmip::ALG_AES, mode: kmip::MODE_GCM, tag_length: 16 };
         var nonce: u8[12] = [0; 12];
-        entropy::random_bytes(nonce);
+        assert(::random_bytes(nonce));
         let s, ee = kmip::encrypt(c, arg(1), gcm, arg(2), nonce, "");
         need(c, "encrypt", ee);
         print(hex(nonce), " ", hex(s.data), " ", hex(s.tag));

@@ -10,7 +10,7 @@
 namespace kmip;
 
 import std;
-import crypto.entropy;
+import os;
 import kmip;
 import kmip.tables;
 import kmip.attributes;
@@ -77,7 +77,7 @@ fn pad_block(data: const u8[:], bs: i64, method: u32) -> u8[>..], bool {
     if method == PAD_ISO_10126 {
         var r: u8[>..] = [];
         r.resize(n - 1, 0);
-        entropy::random_bytes(r);
+        assert(::random_bytes(r));
         out.append(r);
         out.push(n as! u8);
         return out, true;
@@ -204,7 +204,7 @@ fn sym_crypt(o: const Object&, cp: const CryptoParams&, enc: bool, data: const u
     if need > 0 && s.iv.len == 0 {
         if !enc { return REASON_INVALID_MESSAGE; }  // as OASIS's test cases have it, rather than Missing Initialization Vector
         s.iv.resize(need, 0);
-        entropy::random_bytes(s.iv);
+        assert(::random_bytes(s.iv));
         s.made_iv = true;
     }
     let tag_len: i64 = if cp.tag_length > 0 { cp.tag_length } else { 16 };

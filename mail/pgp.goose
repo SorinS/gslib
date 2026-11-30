@@ -56,7 +56,7 @@ namespace pgp;
 
 import std;
 import mime;
-import crypto.entropy;
+import os;
 import openpgp;
 import openpgp.armor;
 import openpgp.packet;
@@ -222,7 +222,7 @@ fn make_boundary(o: Options, entity: const u8[:]) -> u8[>..], bool {
     loop {
         b.clear();
         var r: u8[24] = [0; 24];
-        entropy::random_bytes(r);
+        assert(::random_bytes(r));
         b.append("pgp-");
         openpgp::hex_append(b, r, false);
         if find(entity, b) < 0 { return b, true; }

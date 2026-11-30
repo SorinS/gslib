@@ -22,7 +22,7 @@
 namespace ntlm;
 
 import std;
-import crypto.entropy;
+import os;
 import ntlm.ntlm_crypto;
 import ntlm.messages;
 import ntlm.session;
@@ -85,9 +85,9 @@ fn negotiate(c: Initiator&, out: u8[>..]&) -> i64 {
 // blob's time when the server sent none.
 fn authenticate(c: Initiator&, challenge: const u8[:], now: i64, out: u8[>..]&) -> i64 {
     var cc: u8[8] = [0; 8];
-    entropy::random_bytes(cc);
+    assert(::random_bytes(cc));
     var key: u8[16] = [0; 16];
-    entropy::random_bytes(key);
+    assert(::random_bytes(key));
     return authenticate_with(c, challenge, filetime(now), cc, key, true, out);
 }
 

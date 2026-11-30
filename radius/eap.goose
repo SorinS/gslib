@@ -27,7 +27,7 @@ import std;
 import crypto.bignum;
 import crypto.bignum.md5;
 import crypto.bignum.ct;
-import crypto.entropy;
+import os;
 import crypto.tls;
 import crypto.tls.handshake;
 import crypto.x509;
@@ -394,7 +394,7 @@ fn peer_mschapv2(p: Peer&, cfg: const PeerConfig&, data: const u8[:], r: u8[>..]
         if !okh { return peer_fail(p, ERR_ARG); }
         p.ms_hash = h;
         for i in 16 { p.ms_auth_ch[i] = data[5 + i]; }
-        entropy::random_bytes(p.ms_peer_ch);
+        assert(::random_bytes(p.ms_peer_ch));
         p.ms_ident = data[1];
         let user = ms_user(cfg.identity);
         p.ms_nt = nt_response(p.ms_auth_ch, p.ms_peer_ch, user, h);
@@ -523,7 +523,7 @@ fn peer_ttls(p: Peer&, cfg: const PeerConfig&, app: const u8[:]) -> i64 {
             p.ms_hash = h;
             for i in 16 { p.ms_auth_ch[i] = ch[i]; }
             p.ms_ident = ch[16];
-            entropy::random_bytes(p.ms_peer_ch);
+            assert(::random_bytes(p.ms_peer_ch));
             p.ms_nt = nt_response(p.ms_auth_ch, p.ms_peer_ch, ms_user(cfg.identity), h);
             var resp: u8[>..] = [];
             resp.push(p.ms_ident);
@@ -655,7 +655,7 @@ fn authenticated_identity(s: const EapSession&) -> const u8[:] {
 
 fn eap_session(cfg: const EapConfig&) -> EapSession {
     var idb: u8[1] = [0];
-    entropy::random_bytes(idb);
+    assert(::random_bytes(idb));
     EapSession {
         id: idb[0], method: 0, step: SS_IDENTITY, error: OK, identity: [], inner_identity: [],
         challenge: [0; 16], ms_ok: false, inner_ok: false, ttls_ms: false, answered: false, ms_keys: [], keys: [],
@@ -694,7 +694,7 @@ fn offers(cfg: const EapConfig&, t: u8) -> bool {
 fn server_method_start(s: EapSession&, cfg: const EapConfig&, t: u8, out: u8[>..]&) -> i64 {
     s.method = t;
     s.step = SS_METHOD;
-    entropy::random_bytes(s.challenge);
+    assert(::random_bytes(s.challenge));
     if t == EAP_MD5 {
         var d: u8[>..] = [];
         d.push(16);
@@ -928,7 +928,7 @@ fn server_peap<F>(s: EapSession&, cfg: const EapConfig&, r: i64, app: const u8[:
     let data = app[1..];
     if t == EAP_IDENTITY && s.inner_identity.len == 0 {
         s.inner_identity.append(data[..::min(data.len, 253)]);
-        entropy::random_bytes(s.challenge);
+        assert(::random_bytes(s.challenge));
         var body: u8[>..] = [];
         body.push(16);
         body.append(s.challenge);

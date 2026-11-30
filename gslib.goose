@@ -1,6 +1,6 @@
 // gslib: libraries for Goose, the batteries a standard library leaves out,
-// on goose-crypto's cryptography (bignum, asn1, x509, tls, ssh and
-// entropy): LDAP (ldap), YAML (yaml), XML with
+// on goose-crypto's cryptography (bignum, asn1, x509, tls and ssh):
+// LDAP (ldap), YAML (yaml), XML with
 // canonicalization, signatures and encryption (xml), CBOR, strict and
 // deterministic, and COSE keys (cbor), bytes as hex text and
 // back, and hex dumps (hex), HTTP/1.1 and

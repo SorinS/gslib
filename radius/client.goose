@@ -20,7 +20,7 @@ import net;
 import crypto.tls;
 import crypto.tls.handshake;
 import crypto.x509;
-import crypto.entropy;
+import os;
 
 struct Client {
     fd: i64, radsec: bool,
@@ -36,7 +36,7 @@ struct Client {
 
 fn new_client(fd: i64, secret: const u8[:], cc: const tls::ClientConfig&) -> Client {
     var idb: u8[1] = [0];
-    entropy::random_bytes(idb);
+    assert(::random_bytes(idb));
     var c = Client {
         fd: fd, radsec: false, secret: [], timeout_ms: 3000, retries: 2, require_ma: true, next_id: idb[0],
         rbuf: [], conn: tls::client(cc), cc: copy(cc),

@@ -38,7 +38,7 @@ import crypto.bignum;
 import crypto.bignum.md5;
 import crypto.bignum.hmac;
 import crypto.bignum.ct;
-import crypto.entropy;
+import os;
 
 // --- Errors ---------------------------------------------------------------------
 
@@ -231,7 +231,7 @@ struct Packet {
 // random, made here, since User-Password and CHAP depend on it.
 fn request(code: u8) -> Packet {
     var p = Packet { code: code, id: 0, auth: [0; 16], attrs: [] };
-    if random_authenticator(code) { entropy::random_bytes(p.auth); }
+    if random_authenticator(code) { assert(::random_bytes(p.auth)); }
     return p;
 }
 
@@ -638,7 +638,7 @@ fn password(p: const Packet&, secret: const u8[:]) -> u8[>..], bool {
 // as RFC 2865 lets it be, unless the packet has a CHAP-Challenge.
 fn add_chap(p: Packet&, pw: const u8[:]) -> bool {
     var idb: u8[1] = [0];
-    entropy::random_bytes(idb);
+    assert(::random_bytes(idb));
     var m = bignum::md5_init();
     bignum::md5_update(m, idb);
     bignum::md5_update(m, pw);
@@ -673,7 +673,7 @@ fn salt_encrypt(value: const u8[:], secret: const u8[:], req_auth: const u8[:]) 
     var out: u8[>..] = [];
     if value.len > 239 { return out, false; }
     var salt: u8[2] = [0; 2];
-    entropy::random_bytes(salt);
+    assert(::random_bytes(salt));
     salt[0] |= 0x80;
     var plain: u8[>..] = [];
     plain.push(value.len as! u8);

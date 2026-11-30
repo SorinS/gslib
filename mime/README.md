@@ -162,7 +162,7 @@ fn file_name(r: const Reader&) -> u8[>..]             // Part.FileName (filepath
 fn has_file_name(r: const Reader&) -> bool             // a filename parameter: a file, for ReadForm
 fn message(r: const Reader&, out: u8[>..]&)
 
-struct Writer { .. }    fn new_writer() -> Writer     // a random boundary from entropy::random_bytes
+struct Writer { .. }    fn new_writer() -> Writer     // a random boundary from os::random_bytes
 fn boundary(w) -> const u8[:]    fn set_boundary(w, b) -> i64    fn form_data_content_type(w) -> u8[>..]
 fn create_part(w, out, fields: const mime::KV[:]) -> i64     fn create_part(w, out, h: const textproto::Header&) -> i64
 fn create_form_file(w, out, fieldname, filename) -> i64      fn create_form_field(w, out, fieldname) -> i64

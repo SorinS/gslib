@@ -26,7 +26,6 @@ namespace kmip;
 import std;
 import os;
 import binary;
-import crypto.entropy;
 import kmip;
 import kmip.tables;
 import kmip.messages;
@@ -521,8 +520,8 @@ fn use_up(s: Server&, i: i64, bytes: i64) -> Outcome {
 }
 
 // What made an object the server generated (1.3's Random Number
-// Generator attribute): the operating system's generator, through the
-// entropy package, whose algorithm KMIP has no name for.
+// Generator attribute): the operating system's generator, through
+// os::random_bytes, whose algorithm KMIP has no name for.
 fn generated(s: const Server&, a: Attrs&) {
     if version_lt(s.version, V1_3) { return; }
     // And when it was made (Original Creation Date).
