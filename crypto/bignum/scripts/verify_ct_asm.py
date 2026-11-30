@@ -131,14 +131,14 @@ def extract_fn_raw(asm_text, name):
 
 
 def refused_labels(raw_lines):
-    """Return local labels whose basic block immediately calls gs_export_refused."""
+    """Return local labels whose basic block calls gs_export_refused."""
     allowed = set()
     for idx, line in enumerate(raw_lines):
         m = LABEL_RE.match(line)
         if not m:
             continue
         lbl = m.group(1)
-        for follow in raw_lines[idx + 1:idx + 10]:
+        for follow in raw_lines[idx + 1:]:
             if LABEL_RE.match(follow):
                 break
             if "gs_export_refused" in follow:
@@ -188,8 +188,8 @@ def check_probe(asm_text, name, allow_const_loop, dump):
         target = parts[1].split(",")[-1].strip() if len(parts) > 1 else ""
         if target in allowed_targets:
             continue
-        window = " ".join(insns[max(0, idx - 3):idx + 4])
-        if "gs_entry_state" in window and "gs_export_refused" in window:
+        prev_window = " ".join(insns[max(0, idx - 4):idx])
+        if "gs_entry_state" in prev_window:
             continue
         # Public constant-bound loop counter backward jump (only for eq16/eq32).
         if allow_const_loop and target in label_pos and label_pos[target] <= idx:

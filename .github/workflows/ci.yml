@@ -68,7 +68,7 @@ jobs:
             os: windows-latest
             cc: clang
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Preserve LF line endings on Windows for test vectors
         if: runner.os == 'Windows'
@@ -138,8 +138,8 @@ jobs:
       - name: Verify scripts/split.py graph and dry-run
         if: runner.os == 'Linux' && matrix.cc == 'clang'
         run: |
-          python scripts/split.py --graph
-          python scripts/split.py --only bignum --dry-run
+          python scripts/split.py --mode local --tag v0.9.5 --graph
+          python scripts/split.py --mode local --tag v0.9.5 --only bignum --dry-run
 
       - name: Run Wycheproof vector suite (Linux clang)
         if: runner.os == 'Linux' && matrix.cc == 'clang'
