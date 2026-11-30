@@ -290,6 +290,46 @@ fn sha384(data: const u8[:]) -> u8[>..] {
     return sha512_final(s);
 }
 
+// Fixed-size finalizers and one-shot hashes (zero dynamic allocation).
+fn sha384_final(s: Sha512&) -> u8[48] {
+    sha512_pad(s);
+    var out: u8[48] = [0; 48];
+    for i in 6 { sha_st64be(out, 8 * i, s.h[i]); }
+    return out;
+}
+
+fn sha512_final_64(s: Sha512&) -> u8[64] {
+    sha512_pad(s);
+    var out: u8[64] = [0; 64];
+    for i in 8 { sha_st64be(out, 8 * i, s.h[i]); }
+    return out;
+}
+
+fn sha512_256_final(s: Sha512&) -> u8[32] {
+    sha512_pad(s);
+    var out: u8[32] = [0; 32];
+    for i in 4 { sha_st64be(out, 8 * i, s.h[i]); }
+    return out;
+}
+
+fn sha384_48(data: const u8[:]) -> u8[48] {
+    var s = sha384_init();
+    sha512_update(s, data);
+    return sha384_final(s);
+}
+
+fn sha512_64(data: const u8[:]) -> u8[64] {
+    var s = sha512_init();
+    sha512_update(s, data);
+    return sha512_final_64(s);
+}
+
+fn sha512_256(data: const u8[:]) -> u8[32] {
+    var s = sha512_256_init();
+    sha512_update(s, data);
+    return sha512_256_final(s);
+}
+
 // The CPU's SHA-512 instructions (cpu::sha512_blocks), where it has them:
 // sha512_blocks hands them its blocks first. Set sha512_soft_only to take the
 // software compression whatever the CPU has (tests).

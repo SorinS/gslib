@@ -1121,3 +1121,15 @@ fn aes_hw_ctr_xor(k: const Aes&, cb: u8[:], data: u8[:], low32: bool) {
     aes_st64(cb, 0, byte_swap(hi));
     aes_st64(cb, 8, byte_swap(lo));
 }
+
+// Wipes expanded round keys from an Aes key schedule without dead-store elimination.
+fn aes_zeroize(k: Aes&) {
+    cpu::zeroize_u64(k.sk[..]);
+    for i in 15 {
+        cpu::zeroize_u64(k.ek[i][..]);
+        cpu::zeroize_u64(k.dk[i][..]);
+    }
+    cpu::zeroize_u64(k.lk[..]);
+    k.rounds = 0;
+    k.hw = false;
+}

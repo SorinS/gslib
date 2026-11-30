@@ -342,13 +342,13 @@ fn chacha20_poly1305_encrypt(key: const u8[:], nonce: const u8[:], aad: const u8
 fn chacha20_poly1305_decrypt(key: const u8[:], nonce: const u8[:], aad: const u8[:], data: u8[:],
                              tag: const u8[:]) -> bool {
     if key.len != 32 || nonce.len != 12 || data.len > CHACHA20_POLY1305_MAX {
-        for &x in data { x = 0; }
+        ct_zeroize(data);
         return false;
     }
     var got: u8[16] = [0; 16];
     if cpu::chacha20_poly1305(key, nonce, aad, data, got, true) {
         if tag.len != 16 || ct_eq_bytes(got, tag) == 0 {
-            for &x in data { x = 0; }
+            ct_zeroize(data);
             return false;
         }
         return true;
@@ -356,7 +356,7 @@ fn chacha20_poly1305_decrypt(key: const u8[:], nonce: const u8[:], aad: const u8
     let otk = chacha20_block(key, 0, nonce);
     let want = aead_mac(otk[..32], aad, data);
     if tag.len != 16 || ct_eq_bytes(want, tag) == 0 {
-        for &x in data { x = 0; }
+        ct_zeroize(data);
         return false;
     }
     chacha20_xor(key, 1, nonce, data);
@@ -431,7 +431,7 @@ fn xchacha20_poly1305_encrypt(key: const u8[:], nonce: const u8[:], aad: const u
 fn xchacha20_poly1305_decrypt(key: const u8[:], nonce: const u8[:], aad: const u8[:], data: u8[:],
                               tag: const u8[:]) -> bool {
     if key.len != 32 || nonce.len != 24 {
-        for &x in data { x = 0; }
+        ct_zeroize(data);
         return false;
     }
     let sub, n12 = xchacha_keys(key, nonce);

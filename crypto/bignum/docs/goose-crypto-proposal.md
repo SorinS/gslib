@@ -52,59 +52,50 @@ Every cryptographic symbol currently called by `goose-wing` (`tls/`, `quic/`,
 
 `base64` stays in `goose-wing`'s `core/bytes` (text encoding, not crypto).
 
-## 3. Proposed additive API improvements
+## 3. Implemented additive API improvements
 
-All four additions are backwards-compatible and target TLS 1.3 / QUIC hot paths
-where avoiding `u8[>..]` allocations matters:
+All four backwards-compatible additions for TLS 1.3 / QUIC hot paths are
+implemented on this branch and covered by `test/goose_crypto_api.goose`:
 
 1. **Fixed-size SHA-384 / SHA-512 / SHA-512/256 helpers** (`sha512.goose`):
    - `sha384_final(s: Sha512&) -> u8[48]`, `sha384_48(data: const u8[:]) -> u8[48]`
    - `sha512_final_64(s: Sha512&) -> u8[64]`, `sha512_64(data: const u8[:]) -> u8[64]`
-   - `sha512_256(data: const u8[:]) -> u8[32]`
+   - `sha512_256_final(s: Sha512&) -> u8[32]`, `sha512_256(data: const u8[:]) -> u8[32]`
 2. **Slice-output / fixed-size HMAC and HKDF** (`hmac.goose`):
    - `hmac_sha256_32(key, msg) -> u8[32]`, `hmac_sha384_48 -> u8[48]`, `hmac_sha512_64 -> u8[64]`
    - `hkdf_extract_into(bits, salt, ikm, out: u8[:]) -> bool`
    - `hkdf_expand_into(bits, prk, info, out: u8[:]) -> bool`
-3. **Byte-slice RSA public key constructor** (`rsa.goose`):
+3. **Byte-slice RSA public key constructor** (`rsa.goose`, audited in `scripts/ct_audit.py`):
    - `rsa_public_from_bytes(n: const u8[:], e: const u8[:]) -> RsaPublicKey, bool`
    (avoids intermediate `BigInt` construction during TLS X.509 and JWKS verification).
-4. **DSE-proof secret zeroization** (`src/cpu.h` + `ct.goose`):
-   - `secure_zeroize(buf: u8[:])` backed by `volatile` writes and a compiler
-     memory barrier (`__asm__ __volatile__("" : : "r"(ptr) : "memory")` on
-     GCC/clang, `SecureZeroMemory` on MSVC), plus `gcm_zeroize(g: AesGcm&)` and
-     `aes_zeroize(k: Aes&)`.
-   - Use `secure_zeroize` on authentication-failure scrubs in `gcm_decrypt` and
-     `chacha20_poly1305_decrypt` so `-O2` cannot elide clearing unauthenticated
-     plaintext.
+4. **DSE-proof secret zeroization** (`src/cpu.h`, `cpu.goose`, `ct.goose`, `aes.goose`, `gcm.goose`, `chacha20.goose`):
+   - `ct_zeroize(buf: u8[:])` and `ct_zeroize_u64(buf: u64[:])` backed by
+     `volatile` writes and a compiler memory barrier (`__asm__ __volatile__` on
+     GCC/clang, `_ReadWriteBarrier()` on MSVC).
+   - `aes_zeroize(k: Aes&)` and `gcm_zeroize(g: AesGcm&)`.
+   - Wired into authentication-failure scrubs in `gcm_decrypt`,
+     `chacha20_poly1305_decrypt`, and `xchacha20_poly1305_decrypt` so `-O2`
+     cannot elide clearing unauthenticated plaintext.
 
-## 4. Candidate performance ports from `goose-wing`
+## 4. Performance work on Windows MSVC and x86-64
 
-From the v0.9.5 benchmark results, two kernels in `goose-wing`'s
-`shim/crypto_fusion.c` outperformed `gslib`:
-
-- **x86-64 AES-256-GCM**: 4,460 MB/s (`goose-wing`) vs 4,188 MB/s (`gslib`) on
-  Linux x64 via 4-block interleaved AES-NI + PCLMULQDQ fusion.
-- **Windows MSVC ChaCha20-Poly1305**: 307 MB/s (`goose-wing`) vs 270 MB/s
-  (`gslib`), since `gslib`'s AVX2 ChaCha20 kernels currently compile only under
-  GCC/clang.
-
-We can port and benchmark both against `examples/bignum/speed.goose` on Linux,
-macOS arm64, and Windows (MSVC + clang) and keep them only if they show a clean
-win across platforms.
+- **Implemented**: enabled `gslc_chacha20_avx2` on Windows MSVC x64 (`src/cpu.h`)
+  using `__cpuid` / `__cpuidex` / `_xgetbv(0)` runtime detection instead of
+  GCC/clang-only inline assembly and target attributes.
+- **Follow-up candidate**: benchmark `goose-wing`'s 4-block interleaved x86-64
+  AES-NI + PCLMULQDQ fusion loop (4,460 vs 4,188 MB/s on Linux AES-256-GCM)
+  against `gslc_gcm_blocks6_avx` across all three machines.
 
 ## 5. Cross-platform CI and test harnesses
 
-See [`ci.proposal.yml`](ci.proposal.yml) for a draft GitHub Actions workflow
-covering:
+Implemented in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml):
 
 - Strict C header/shim compilation (`-Wall -Wextra -Werror`) under both `gcc`
   and `clang`.
 - Full test matrix across Linux x64 (`clang` and `gcc`), macOS arm64 (Apple
-  `clang`), and Windows x64 (`MSVC` and `clang`) running `scripts/run_tests.py
+  `clang`), and Windows x64 (`MSVC` and `clang`) building `aardappel/goose`
+  master (cached by commit SHA) and running `crypto/bignum/scripts/run_tests.py
   --native` (JIT `-O0`, `-O2`, `--debug`, native C build, and `ct_audit.py`).
-- Wycheproof test vector suite (`scripts/wycheproof.py`).
-- Manual `workflow_dispatch` benchmark smoke run (`examples/speed.goose`).
-
-Once the repository layout is finalized, `ci.proposal.yml` can be moved to
-`.github/workflows/ci.yml` in the standalone `goose-crypto` repo (or adapted
-for `gslib` directly).
+- `scripts/split.py --graph` and `--only bignum --dry-run` verification.
+- Wycheproof test vector suite (`crypto/bignum/scripts/wycheproof.py`).
+- Manual `workflow_dispatch` benchmark smoke run (`examples/bignum/speed.goose`).

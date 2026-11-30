@@ -363,7 +363,7 @@ fn gcm_encrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[
 fn gcm_decrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[:],
                tag: const u8[:]) -> bool {
     if nonce.len == 0 || !gcm_fits(data.len) {
-        for &x in data { x = 0; }
+        ct_zeroize(data);
         return false;
     }
     let j0 = gcm_j0(g, nonce);
@@ -377,7 +377,7 @@ fn gcm_decrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[
         gcm_ghash(g, y1, y0, data[done..]);
         let want = gcm_finish(g, j0, y1, y0, aad.len, data.len);
         if tag.len != 16 || ct_eq_bytes(want, tag) == 0 {
-            for &x in data { x = 0; }
+            ct_zeroize(data);
             return false;
         }
         aes_ctr_xor(g.aes, cb, data[done..], true);
@@ -385,13 +385,20 @@ fn gcm_decrypt(g: const AesGcm&, nonce: const u8[:], aad: const u8[:], data: u8[
     }
     let want = gcm_tag(g, j0, aad, data);
     if tag.len != 16 || ct_eq_bytes(want, tag) == 0 {
-        for &x in data { x = 0; }
+        ct_zeroize(data);
         return false;
     }
     var cb = j0;
     ctr_increment(cb, true);
     aes_ctr_xor(g.aes, cb, data, true);
     return true;
+}
+
+// Wipes AES round keys and GHASH subkey powers from an AesGcm context.
+fn gcm_zeroize(g: AesGcm&) {
+    aes_zeroize(g.aes);
+    ct_zeroize_u64(g.hp[..]);
+    g.hw = false;
 }
 
 // One-shot forms: ciphertext followed by the tag, and back.

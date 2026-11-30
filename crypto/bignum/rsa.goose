@@ -110,6 +110,13 @@ fn rsa_public_from(n, e) -> RsaPublicKey, bool {
     return r, true;
 }
 
+// A public key from big-endian modulus and exponent bytes (as DER / JWK hold them).
+fn rsa_public_from_bytes(n: const u8[:], e: const u8[:]) -> RsaPublicKey, bool {
+    let nl = be_limbs(n);
+    let el = be_limbs(e);
+    return rsa_public_from(big_of(nl), big_of(el));
+}
+
 // A private key from n, e, d, p and q, with the CRT values derived and the
 // whole checked for consistency (rsa_key_from_limbs).
 fn rsa_key_from(n, e, d, p, q) -> RsaPrivateKey, bool {

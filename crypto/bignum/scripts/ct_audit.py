@@ -21,6 +21,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 # (module, function): why what it hands BigInt is public.
 PUBLIC = {
     ("rsa", "rsa_public_from"): "n and e: the public key",
+    ("rsa", "rsa_public_from_bytes"): "n and e: the public key",
     ("rsa", "rsa_key_from_limbs"): "big_of(n), big_of(e): the public half, checked by rsa_public_from",
     ("rsa", "random_bits_vartime"): "for public candidates only (DSA's domain parameters)",
     ("rsa", "rsa_blind_inverse"): "1/(r s) mod n: r s is uniform, independent of the blinding factor r and of the key",

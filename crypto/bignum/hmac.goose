@@ -192,6 +192,152 @@ fn hmac_sha256(key: const u8[:], msg: const u8[:]) -> u8[>..] { hmac(256, key, m
 fn hmac_sha384(key: const u8[:], msg: const u8[:]) -> u8[>..] { hmac(384, key, msg) }
 fn hmac_sha512(key: const u8[:], msg: const u8[:]) -> u8[>..] { hmac(512, key, msg) }
 
+// Fixed-size, zero-allocation HMAC helpers for TLS 1.3, QUIC and JWT hot paths.
+fn hmac_sha256_3(key: const u8[:], a: const u8[:], b: const u8[:], c: const u8[:]) -> u8[32] {
+    var kpad: u8[64] = [0; 64];
+    if key.len > 64 {
+        let kh = sha256(key);
+        for i in 32 { kpad[i] = kh[i]; }
+    } else {
+        for i in key.len { kpad[i] = key[i]; }
+    }
+    var ipad: u8[64] = [0; 64];
+    var opad: u8[64] = [0; 64];
+    for i in 64 {
+        ipad[i] = kpad[i] ^ 0x36;
+        opad[i] = kpad[i] ^ 0x5c;
+    }
+    var inner = sha256_init();
+    sha256_update(inner, ipad);
+    sha256_update(inner, a);
+    sha256_update(inner, b);
+    sha256_update(inner, c);
+    var ih = sha256_final(inner);
+    var outer = sha256_init();
+    sha256_update(outer, opad);
+    sha256_update(outer, ih);
+    let out = sha256_final(outer);
+    ct_zeroize(kpad);
+    ct_zeroize(ipad);
+    ct_zeroize(opad);
+    ct_zeroize(ih);
+    return out;
+}
+
+fn hmac_sha512_3(bits: i64, key: const u8[:], a: const u8[:], b: const u8[:], c: const u8[:]) -> u8[64] {
+    let hl = if bits == 384 { 48 } else { 64 };
+    var kpad: u8[128] = [0; 128];
+    if key.len > 128 {
+        if bits == 384 {
+            let kh = sha384_48(key);
+            for i in 48 { kpad[i] = kh[i]; }
+        } else {
+            let kh = sha512_64(key);
+            for i in 64 { kpad[i] = kh[i]; }
+        }
+    } else {
+        for i in key.len { kpad[i] = key[i]; }
+    }
+    var ipad: u8[128] = [0; 128];
+    var opad: u8[128] = [0; 128];
+    for i in 128 {
+        ipad[i] = kpad[i] ^ 0x36;
+        opad[i] = kpad[i] ^ 0x5c;
+    }
+    var inner = if bits == 384 { sha384_init() } else { sha512_init() };
+    sha512_update(inner, ipad);
+    sha512_update(inner, a);
+    sha512_update(inner, b);
+    sha512_update(inner, c);
+    var ih = sha512_final_64(inner);
+    var outer = if bits == 384 { sha384_init() } else { sha512_init() };
+    sha512_update(outer, opad);
+    sha512_update(outer, ih[..hl]);
+    let out = sha512_final_64(outer);
+    ct_zeroize(kpad);
+    ct_zeroize(ipad);
+    ct_zeroize(opad);
+    ct_zeroize(ih);
+    return out;
+}
+
+fn hmac_sha256_32(key: const u8[:], msg: const u8[:]) -> u8[32] {
+    return hmac_sha256_3(key, msg, "", "");
+}
+
+fn hmac_sha384_48(key: const u8[:], msg: const u8[:]) -> u8[48] {
+    var full = hmac_sha512_3(384, key, msg, "", "");
+    var out: u8[48] = [0; 48];
+    for i in 48 { out[i] = full[i]; }
+    ct_zeroize(full);
+    return out;
+}
+
+fn hmac_sha512_64(key: const u8[:], msg: const u8[:]) -> u8[64] {
+    return hmac_sha512_3(512, key, msg, "", "");
+}
+
+// HKDF-Extract into caller-provided `out` (must have exact length `hash_len(bits)`).
+// Zero dynamic allocation for SHA-256, SHA-384 and SHA-512.
+fn hkdf_extract_into(bits: i64, salt: const u8[:], ikm: const u8[:], out: u8[:]) -> bool {
+    let hl = hash_len(bits);
+    if out.len != hl { return false; }
+    var z: u8[64] = [0; 64];
+    let s = if salt.len == 0 { z[..hl] } else { salt };
+    if bits == 256 {
+        let r = hmac_sha256_32(s, ikm);
+        for i in 32 { out[i] = r[i]; }
+        return true;
+    }
+    if bits == 384 {
+        let r = hmac_sha384_48(s, ikm);
+        for i in 48 { out[i] = r[i]; }
+        return true;
+    }
+    if bits == 512 {
+        let r = hmac_sha512_64(s, ikm);
+        for i in 64 { out[i] = r[i]; }
+        return true;
+    }
+    let prk = hkdf_extract(bits, salt, ikm);
+    for i in hl { out[i] = prk[i]; }
+    return true;
+}
+
+// HKDF-Expand into caller-provided `out` (`out.len <= 255 * hash_len(bits)`).
+// Zero dynamic allocation for SHA-256, SHA-384 and SHA-512.
+fn hkdf_expand_into(bits: i64, prk: const u8[:], info: const u8[:], out: u8[:]) -> bool {
+    let hl = hash_len(bits);
+    if out.len > 255 * hl { return false; }
+    if out.len == 0 { return true; }
+    if bits == 256 || bits == 384 || bits == 512 {
+        var prev: u8[64] = [0; 64];
+        var prev_len = 0;
+        var pos = 0;
+        var counter = 1;
+        while pos < out.len {
+            let ctr: u8[1] = [counter as! u8];
+            if bits == 256 {
+                let blk = hmac_sha256_3(prk, prev[..prev_len], info, ctr);
+                for i in 32 { prev[i] = blk[i]; }
+            } else {
+                let blk = hmac_sha512_3(bits, prk, prev[..prev_len], info, ctr);
+                for i in hl { prev[i] = blk[i]; }
+            }
+            prev_len = hl;
+            let n = ::min(hl, out.len - pos);
+            for i in n { out[pos + i] = prev[i]; }
+            pos += n;
+            counter++;
+        }
+        ct_zeroize(prev);
+        return true;
+    }
+    let okm = hkdf_expand(bits, prk, info, out.len);
+    for i in out.len { out[i] = okm[i]; }
+    return true;
+}
+
 // HKDF-Extract: PRK = HMAC(salt, ikm); an empty salt means hash-length zeros.
 fn hkdf_extract(bits: i64, salt: const u8[:], ikm: const u8[:]) -> u8[>..] {
     if salt.len == 0 {

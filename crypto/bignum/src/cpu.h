@@ -23,6 +23,9 @@
 
 #include <stdint.h>
 #include <string.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 
 #if defined(GSLC_EXTERNAL)
 #define GSLC_INLINE
@@ -1120,6 +1123,22 @@ GSLC_STATIC GSLC_NOINLINE gs_i64 gslc_gcm_blocks6_sse(gs_u64 *rk, gs_i64 rounds,
                                                      gs_u64 *y, uint8_t *p, gs_i64 nb, gs_i64 decrypt) {
     GSLC_X_BODY
 }
+GSLC_STATIC int gslc_cpu_avx(void) {
+    static volatile int f;
+    int r = f;
+    if (!r) {
+        int info[4];
+        __cpuid(info, 1);
+        uint32_t c = (uint32_t)info[2];
+        if (((c >> 27) & 1u) && ((c >> 28) & 1u)) {
+            r = (_xgetbv(0) & 6u) == 6u ? 1 : 2;
+        } else {
+            r = 2;
+        }
+        f = r;
+    }
+    return r == 1;
+}
 #endif
 #undef GSLC_X_BODY
 #undef GSLC_X_REM
@@ -1329,9 +1348,14 @@ GSLC_STATIC GSLC_INLINE uint32_t gslc_le32(const uint8_t *p) {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-#if GSLC_CRYPTO_X86 && (defined(__GNUC__) || defined(__clang__))
+#if GSLC_CRYPTO_X86
 #include <immintrin.h>
 #define GSLC_CC_AVX2 1
+#if defined(__GNUC__) || defined(__clang__)
+#define GSLC_CC_AVX2_TARGET __attribute__((target("avx2")))
+#else
+#define GSLC_CC_AVX2_TARGET
+#endif
 
 /* AVX2 where the CPU has it (CPUID 7: EBX bit 5) and the OS saves the
    registers (gslc_cpu_avx). */
@@ -1339,9 +1363,16 @@ GSLC_STATIC int gslc_cpu_avx2(void) {
     static volatile int f;
     int r = f;
     if (!r) {
-        uint32_t a, b, c, d;
+        uint32_t b;
+#if defined(__GNUC__) || defined(__clang__)
+        uint32_t a, c, d;
         __asm__("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(7), "c"(0));
-        r = gslc_cpu_avx() && ((b >> 5) & 1) ? 1 : 2;
+#else
+        int info[4];
+        __cpuidex(info, 7, 0);
+        b = (uint32_t)info[1];
+#endif
+        r = gslc_cpu_avx() && ((b >> 5) & 1u) ? 1 : 2;
         f = r;
     }
     return r == 1;
@@ -1377,7 +1408,7 @@ GSLC_STATIC int gslc_cpu_avx2(void) {
         GSLC_CC_ST((d) + 32, _mm256_xor_si256(GSLC_CC_LD((d) + 32), _mm256_permute2x128_si256(q2, q3, sel))); \
     } while (0)
 
-GSLC_STATIC __attribute__((target("avx2"))) GSLC_NOINLINE void
+GSLC_STATIC GSLC_CC_AVX2_TARGET GSLC_NOINLINE void
 gslc_chacha20_avx2(const uint32_t *s, uint8_t *p, gs_i64 n8) {
     const __m256i rot16 = _mm256_set_epi8(13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2,
                                           13, 12, 15, 14, 9, 8, 11, 10, 5, 4, 7, 6, 1, 0, 3, 2);
@@ -2490,5 +2521,31 @@ GSLC_STATIC gs_i64 gslc_sha1_avx2(gs_u32 *st, sl_u8 p) { (void)st; (void)p; retu
 GSLC_STATIC gs_i64 gslc_sha256_avx2(gs_u32 *st, sl_u8 p) { (void)st; (void)p; return 0; }
 GSLC_STATIC gs_i64 gslc_sha512_avx2(gs_u64 *st, sl_u8 p) { (void)st; (void)p; return 0; }
 #endif
+
+/* Dead-store-elimination-proof zeroization for secret byte slices and u64
+   key schedules. */
+GSLC_STATIC void gslc_zeroize(sl_u8 buf) {
+    if (!buf.data || buf.len <= 0) return;
+    volatile uint8_t *p = (volatile uint8_t *)buf.data;
+    gs_i64 i;
+    for (i = 0; i < buf.len; i++) p[i] = 0;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : : "r"(buf.data) : "memory");
+#elif defined(_MSC_VER)
+    _ReadWriteBarrier();
+#endif
+}
+
+GSLC_STATIC void gslc_zeroize_u64(gs_u64 *p, gs_i64 n) {
+    if (!p || n <= 0) return;
+    volatile uint64_t *vp = (volatile uint64_t *)p;
+    gs_i64 i;
+    for (i = 0; i < n; i++) vp[i] = 0;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : : "r"(p) : "memory");
+#elif defined(_MSC_VER)
+    _ReadWriteBarrier();
+#endif
+}
 
 #endif

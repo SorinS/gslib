@@ -182,3 +182,9 @@ fn sha256_blocks_avx2(state: u32[8]&, blocks: const u8[:]) -> i64 {
 fn sha512_blocks_avx2(state: u64[8]&, blocks: const u8[:]) -> i64 {
     return cpu_detail::sha512_blocks_avx2(state[0], blocks);
 }
+
+// Dead-store-elimination-proof secret zeroization.
+extern fn cpu_detail::zeroize(buf: u8[:]) = "gslc_zeroize";
+extern fn cpu_detail::zeroize_u64(p: u64&, n: i64) = "gslc_zeroize_u64";
+fn zeroize(buf: u8[:]) { cpu_detail::zeroize(buf); }
+fn zeroize_u64(buf: u64[:]) { if buf.len > 0 { cpu_detail::zeroize_u64(buf[0], buf.len); } }

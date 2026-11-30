@@ -10,6 +10,7 @@
 namespace bignum;
 
 import std;
+import crypto.bignum.cpu;
 
 // 0 -> 0, 1 -> 0xffffffff.
 fn ct_mask(bit: u32) -> u32 { 0 - (bit & 1) }
@@ -232,3 +233,7 @@ fn ct_div_exact(r: u32[:], a: const u32[:], e: u32) {
         borrow = ((qq * ee) >> 32) + (t >> 63);
     }
 }
+
+// Overwrites a secret byte or u64 slice with zeros without dead-store elimination.
+fn ct_zeroize(buf: u8[:]) { cpu::zeroize(buf); }
+fn ct_zeroize_u64(buf: u64[:]) { cpu::zeroize_u64(buf); }

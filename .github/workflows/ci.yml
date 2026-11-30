@@ -1,0 +1,143 @@
+name: Crypto CI
+
+on:
+  push:
+    paths:
+      - "crypto/bignum/**"
+      - "crypto/bignum.goose"
+      - "scripts/split.py"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "crypto/bignum/**"
+      - "crypto/bignum.goose"
+      - "scripts/split.py"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+    inputs:
+      run_bench:
+        description: "Run examples/bignum/speed.goose smoke pass"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  c-header-check:
+    name: C header warnings (gcc + clang)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential gcc clang
+
+      - name: Compile crypto/bignum/src/cpu.c with strict warnings
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -c crypto/bignum/src/cpu.c -o /tmp/cpu_gcc.o
+          clang -std=c11 -O2 -Wall -Wextra -Werror -c crypto/bignum/src/cpu.c -o /tmp/cpu_clang.o
+
+  bignum-matrix:
+    name: bignum (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64 (clang)
+            os: ubuntu-latest
+            cc: clang
+          - name: Linux x64 (gcc)
+            os: ubuntu-latest
+            cc: gcc
+          - name: macOS arm64 (Apple clang)
+            os: macos-latest
+            cc: clang
+          - name: Windows x64 (MSVC)
+            os: windows-latest
+            cc: cl
+          - name: Windows x64 (clang)
+            os: windows-latest
+            cc: clang
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Resolve aardappel/goose master SHA
+        id: goose_sha
+        shell: bash
+        run: |
+          SHA="$(git ls-remote https://github.com/aardappel/goose.git refs/heads/master | awk '{print $1}')"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache built Goose compiler
+        id: goose_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/goose-bin
+          key: goose-master-${{ runner.os }}-${{ runner.arch }}-${{ steps.goose_sha.outputs.sha }}
+
+      - name: Set up MSVC developer shell (Windows MSVC)
+        if: runner.os == 'Windows' && matrix.cc == 'cl'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install C compilers (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build gcc clang
+
+      - name: Build Goose compiler from master (on cache miss)
+        if: steps.goose_cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/aardappel/goose.git "${RUNNER_TEMP}/goose-src"
+          cmake -S "${RUNNER_TEMP}/goose-src" -B "${RUNNER_TEMP}/goose-build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "${RUNNER_TEMP}/goose-build" --config Release --target goose --parallel
+          mkdir -p "${RUNNER_TEMP}/goose-bin"
+          if [ -f "${RUNNER_TEMP}/goose-build/Release/goose.exe" ]; then
+            cp "${RUNNER_TEMP}/goose-build/Release/goose.exe" "${RUNNER_TEMP}/goose-bin/goose.exe"
+          elif [ -f "${RUNNER_TEMP}/goose-build/goose.exe" ]; then
+            cp "${RUNNER_TEMP}/goose-build/goose.exe" "${RUNNER_TEMP}/goose-bin/goose.exe"
+          else
+            cp "${RUNNER_TEMP}/goose-build/goose" "${RUNNER_TEMP}/goose-bin/goose"
+          fi
+
+      - name: Configure Goose PATH and C compiler
+        shell: bash
+        run: |
+          echo "${RUNNER_TEMP}/goose-bin" >> "$GITHUB_PATH"
+          echo "GOOSE_CC=${{ matrix.cc }}" >> "$GITHUB_ENV"
+
+      - name: Run bignum test suite (JIT -O0/-O2/--debug, ct_audit, native)
+        run: python crypto/bignum/scripts/run_tests.py --native
+
+      - name: Verify scripts/split.py graph and dry-run
+        if: runner.os == 'Linux' && matrix.cc == 'clang'
+        run: |
+          python scripts/split.py --graph
+          python scripts/split.py --only bignum --dry-run
+
+      - name: Run Wycheproof vector suite (Linux clang)
+        if: runner.os == 'Linux' && matrix.cc == 'clang'
+        run: python crypto/bignum/scripts/wycheproof.py
+
+      - name: Run speed benchmark smoke pass
+        if: inputs.run_bench == true
+        shell: bash
+        run: |
+          goose build -O2 -o speed_bench examples/bignum/speed.goose
+          ./speed_bench
