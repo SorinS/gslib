@@ -51,7 +51,7 @@ produces came from an older copy of the library and is deleted, unless
 kept, unless --delete-other. Nothing is committed: review with git
 status and git diff in each repository.
 
-    python3 scripts/split.py [--mode local|pinned] [--tag v0.9.6] [--dest DIR]
+    python3 scripts/split.py [--mode local|pinned] [--tag v0.9.8] [--dest DIR]
                              [--only net,http] [--dry-run] [--keep-stale]
                              [--delete-other] [--graph]
 

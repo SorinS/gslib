@@ -56,7 +56,7 @@ for DES-EDE3 and single DES, `CmsEncryptOptions.any_usage`, and
 ## Using it
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.6";
+import gslib from "SorinS/gslib@v0.9.8";
 import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.scep;
 import gslib.net.http.client;

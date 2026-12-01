@@ -37,7 +37,7 @@
 // sys, sspi, regex and net's sockets at the top too); each keeps its own
 // namespace:
 //
-//   import gslib from "SorinS/gslib@v0.9.6";
+//   import gslib from "SorinS/gslib@v0.9.8";
 //   import crypto from "SorinS/goose-crypto@v0.9.8";   // the requirement below
 //   import gslib.net.http.fetch;      // http::fetch, http::get, ...
 //   import crypto.tls.handshake;      // tls::client, tls::server, ...
