@@ -47,7 +47,7 @@ clock, plus the token's accuracy. Every failure has its error (`ERR_NONCE`,
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.6";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.tsp;
 import gslib.net.http.client;
 import crypto.x509;

@@ -10,7 +10,7 @@
 import std;
 import base64;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.webauthn;
 import gslib.webauthn.register;
 import gslib.webauthn.mds;

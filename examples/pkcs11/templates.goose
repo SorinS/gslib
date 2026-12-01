@@ -7,7 +7,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.pkcs11;
 
 // Each attribute of a template (or of a get_attribute_value result, the

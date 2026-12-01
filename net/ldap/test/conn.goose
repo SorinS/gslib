@@ -11,7 +11,7 @@
 // outstanding.
 import std;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.net.ldap;
 import crypto.asn1;
 import crypto.bignum;

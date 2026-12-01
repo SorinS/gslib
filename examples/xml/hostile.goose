@@ -9,7 +9,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.encoding.xml;
 
 fn try_parse(what: const u8[:], text: const u8[:], want: i64) -> bool {

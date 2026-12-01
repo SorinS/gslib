@@ -3,7 +3,7 @@
 // refused; new keys of every type round-tripped through JSON; sets.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;

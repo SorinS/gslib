@@ -1,7 +1,7 @@
 # httpgoose
 
 HTTP for Goose: HTTP/1.1 and HTTP/2, with HTTPS through
-[goose-crypto's tls](https://github.com/SorinS/goose-crypto/tree/v0.9.6/tls). The protocol code does no I/O: it parses and
+[goose-crypto's tls](https://github.com/SorinS/goose-crypto/tree/v0.9.8/tls). The protocol code does no I/O: it parses and
 writes byte strings, and the caller owns the sockets.
 
 | Module | What |
@@ -20,7 +20,7 @@ writes byte strings, and the caller owns the sockets.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.6";   // or a path to gslib.git
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.net.http;
 import gslib.net.http.h1;
 

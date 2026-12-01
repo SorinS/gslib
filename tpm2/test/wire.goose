@@ -7,7 +7,7 @@
 // structures that lie about their sizes.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 import gslib.tpm2;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;

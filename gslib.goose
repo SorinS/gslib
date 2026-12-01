@@ -38,7 +38,7 @@
 // namespace:
 //
 //   import gslib from "SorinS/gslib@v0.9.6";
-//   import crypto from "SorinS/goose-crypto@v0.9.6";   // the requirement below
+//   import crypto from "SorinS/goose-crypto@v0.9.8";   // the requirement below
 //   import gslib.net.http.fetch;      // http::fetch, http::get, ...
 //   import crypto.tls.handshake;      // tls::client, tls::server, ...
 //
@@ -47,6 +47,6 @@
 
 namespace gslib;
 
-import crypto from "SorinS/goose-crypto@v0.9.6";
+import crypto from "SorinS/goose-crypto@v0.9.8";
 
 let VERSION: const u8[:] = "0.1";
