@@ -1160,7 +1160,7 @@ A program declares the package once, in its root file, with
 goose-crypto, which gslib needs, and imports the modules it uses:
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.5";     // or a path: import gslib from "../gslib.git";
+import gslib from "SorinS/gslib@v0.9.6";     // or a path: import gslib from "../gslib.git";
 import crypto from "SorinS/goose-crypto@v0.9.6";   // the version gslib.goose asks for
 import gslib.net.http.fetch;
 import crypto.tls.handshake;
@@ -1172,7 +1172,7 @@ fn main() {
 }
 ```
 
-The tag pins a release; use v0.9.5 or a later one (`git tag` in gslib.git
+The tag pins a release; use v0.9.6 or a later one (`git tag` in gslib.git
 lists them), or a commit by its full hash. gslib.goose names the
 goose-crypto it is built on, and the program's root declares that one:
 if it declares none, the compiler says which line to add, and if it
@@ -1261,7 +1261,7 @@ top, it copies a library's modules, C, tests, tools, scripts, README and
 examples into its repository beside gslib.git and rewrites the imports
 for a package of its own (`import gslib.net.http.fetch;` becomes
 `import http.fetch;`, and a library that needs another declares it, as
-`import net from "SorinS/netgoose@v0.9.5";`). net and ntlm, which http
+`import net from "SorinS/netgoose@v0.9.6";`). net and ntlm, which http
 needs, have repositories of their own too (netgoose, ntlmgoose). A
 library that needs goose-crypto keeps its `crypto.*` imports and declares
 it at the version gslib.goose names (`import crypto from

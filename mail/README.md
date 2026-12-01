@@ -24,7 +24,7 @@ their own I/O over gslib's `net` sockets and its TLS, and a tool,
 ## Using it
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.5";
+import gslib from "SorinS/gslib@v0.9.6";
 import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.mail;
 import gslib.mail.message;

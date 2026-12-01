@@ -34,7 +34,7 @@ socket, and TLS ([goose-crypto's tls](https://github.com/SorinS/goose-crypto/tre
   writes them; change records read as its ldapmodify reads them.
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.5";   // or a path to gslib.git
+import gslib from "SorinS/gslib@v0.9.6";   // or a path to gslib.git
 import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.net.ldap;
 import gslib.net.ldap.conn;
