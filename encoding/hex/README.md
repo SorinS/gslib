@@ -8,7 +8,7 @@ this package, gslib's libraries each carried their own copy.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.encoding.hex;
 import os;
 

@@ -7,7 +7,7 @@
 // response readers given TPM2Bs over their types' maximum.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.tpm2;
 import gslib.tpm2.session;
 import gslib.tpm2.commands;

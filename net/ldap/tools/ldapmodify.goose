@@ -12,7 +12,7 @@ import std;
 import os;
 import base64;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.net.ldap;
 import crypto.asn1;
 import crypto.bignum;

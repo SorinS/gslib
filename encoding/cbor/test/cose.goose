@@ -12,7 +12,7 @@
 import std;
 import os;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
 import crypto.x509;

@@ -14,7 +14,7 @@ import std;
 import os;
 import json;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.webauthn;
 import gslib.webauthn.register;
 import gslib.encoding.cbor;

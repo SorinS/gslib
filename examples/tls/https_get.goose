@@ -9,7 +9,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import crypto.tls;
 import crypto.tls.handshake;
 import gslib.net;

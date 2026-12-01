@@ -9,7 +9,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.oauth;
 import gslib.oauth.oidc;
 import gslib.jwx;

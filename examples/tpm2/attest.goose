@@ -17,7 +17,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.tpm2;
 import gslib.tpm2.transport;
 import gslib.tpm2.session;

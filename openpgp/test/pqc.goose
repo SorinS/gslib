@@ -14,7 +14,7 @@
 // keys listed but not used.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import crypto.bignum;
 import crypto.bignum.kmac;
 import gslib.openpgp;

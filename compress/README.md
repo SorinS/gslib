@@ -20,7 +20,7 @@ owns, fed as the data comes.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";   // or a path to gslib.git
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.compress;
 import gslib.compress.gzip;
 

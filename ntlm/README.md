@@ -104,7 +104,7 @@ under the session base key, and the MIC.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.ntlm;
 import gslib.ntlm.messages;
 import gslib.ntlm.session;

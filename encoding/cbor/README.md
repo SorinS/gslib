@@ -84,7 +84,7 @@ as WebAuthn and X.509 have them, or r || s (COSE_Sign1's) with
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.encoding.cbor;
 import gslib.encoding.cbor.cose;
 

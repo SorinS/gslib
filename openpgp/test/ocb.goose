@@ -3,7 +3,7 @@
 // test for AES-128, AES-192 and AES-256.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.openpgp;
 import gslib.openpgp.ocb;
 import tv;

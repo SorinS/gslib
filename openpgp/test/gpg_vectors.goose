@@ -13,7 +13,7 @@
 // cleartext and inline-signed messages. And gpg's ECDSA and ECDH on P-384.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.openpgp;
 import gslib.openpgp.armor;
 import gslib.openpgp.packet;

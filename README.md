@@ -15,12 +15,11 @@ quic and websocket libraries, which were here up to v0.9.5, are gone.
 
 | Library | What | |
 |---|---|---|
-| `crypto.entropy` (goose-crypto) | Random bytes for keys from the operating system, as Go's crypto/rand: getentropy, or ProcessPrng on Windows, through goose's os::random_bytes; what every library that makes keys, nonces or salts uses, and a program can swap for its own (a fixed generator for tests, a TPM, an HSM) | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/entropy/README.md) |
-| `crypto.bignum` (goose-crypto) | Integers of any size, constant-time arithmetic, and cryptography: AES, Camellia, ChaCha20, the SHA-1/2/3 and BLAKE2 hashes, HMAC, CMAC, AES Key Wrap (RFC 3394 and 5649, used by jwx), HKDF, PBKDF2, scrypt, Argon2, bcrypt, RSA, DSA, ECDH and ECDSA (P-224 to P-521, brainpoolP256r1/384r1/512r1), X25519, Ed25519, X448, Ed448, ML-KEM, ML-DSA, SLH-DSA, HPKE, NaCl, the legacy ciphers | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/bignum/README.md) |
-| `crypto.asn1` (goose-crypto) | DER and BER reading and writing, PEM | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/asn1/README.md) |
-| `crypto.x509` (goose-crypto) | Certificates: parsing, path building and verification, name constraints, policies, system roots, creating certificates, CSRs and CRLs, OCSP, PKCS #12; brainpool, Ed448 and X448 keys and signatures; post-quantum ML-DSA and SLH-DSA keys and signatures, ML-KEM keys, CMS with ML-DSA, Ed448 and brainpool signers and ML-KEM, X448 and brainpool recipients | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/x509/README.md) |
-| `crypto.tls` (goose-crypto) | TLS 1.3 and 1.2, client and server, without I/O: resumption, client certificates, ECH, post-quantum key exchange, X448, Brainpool and Ed448 | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/tls/README.md) |
-| `crypto.ssh` (goose-crypto) | SSH (RFC 4251-4254) without I/O, client and server, SFTP; gslib's tools/ssh has goose-ssh, goose-sshd, goose-scp, goose-sftp-server and goose-ssh-keygen on it | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.5/ssh/README.md) |
+| `crypto.bignum` (goose-crypto) | Integers of any size, constant-time arithmetic, and cryptography: AES, Camellia, ChaCha20, the SHA-1/2/3 and BLAKE2 hashes, HMAC, CMAC, AES Key Wrap (RFC 3394 and 5649, used by jwx), HKDF, PBKDF2, scrypt, Argon2, bcrypt, RSA, DSA, ECDH and ECDSA (P-224 to P-521, brainpoolP256r1/384r1/512r1), X25519, Ed25519, X448, Ed448, ML-KEM, ML-DSA, SLH-DSA, HPKE, NaCl, the legacy ciphers | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.6/bignum/README.md) |
+| `crypto.asn1` (goose-crypto) | DER and BER reading and writing, PEM | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.6/asn1/README.md) |
+| `crypto.x509` (goose-crypto) | Certificates: parsing, path building and verification, name constraints, policies, system roots, creating certificates, CSRs and CRLs, OCSP, PKCS #12; brainpool, Ed448 and X448 keys and signatures; post-quantum ML-DSA and SLH-DSA keys and signatures, ML-KEM keys, CMS with ML-DSA, Ed448 and brainpool signers and ML-KEM, X448 and brainpool recipients | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.6/x509/README.md) |
+| `crypto.tls` (goose-crypto) | TLS 1.3 and 1.2, client and server, without I/O: resumption, client certificates, ECH, post-quantum key exchange, X448, Brainpool and Ed448 | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.6/tls/README.md) |
+| `crypto.ssh` (goose-crypto) | SSH (RFC 4251-4254) without I/O, client and server, SFTP; gslib's tools/ssh has goose-ssh, goose-sshd, goose-scp, goose-sftp-server and goose-ssh-keygen on it | [README](https://github.com/SorinS/goose-crypto/blob/v0.9.6/ssh/README.md) |
 | `net/ldap` | LDAP (RFC 4511): messages, filters, DNs, LDIF, URLs, connections; ldapsearch-style tools | [README](net/ldap/README.md) |
 | `encoding/yaml` | YAML 1.2 | [README](encoding/yaml/README.md) |
 | `encoding/xml` | XML 1.0 and Namespaces, parsed for documents from strangers (no DTDs or entities, limits, strict well-formedness, unique IDs), built and written; Canonical XML 1.0 and 1.1 and Exclusive XML Canonicalization; XML Signature (enveloped, RSA, RSA-PSS, ECDSA, Ed25519), verified against signature wrapping; XML Encryption (AES-GCM, RSA-OAEP, ECDH-ES; AES-CBC and RSA 1.5 to decrypt, opted into): what SAML is built on | [README](encoding/xml/README.md) |
@@ -1162,7 +1161,7 @@ goose-crypto, which gslib needs, and imports the modules it uses:
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.5";     // or a path: import gslib from "../gslib.git";
-import crypto from "SorinS/goose-crypto@v0.9.5";   // the version gslib.goose asks for
+import crypto from "SorinS/goose-crypto@v0.9.6";   // the version gslib.goose asks for
 import gslib.net.http.fetch;
 import crypto.tls.handshake;
 
@@ -1266,7 +1265,7 @@ for a package of its own (`import gslib.net.http.fetch;` becomes
 needs, have repositories of their own too (netgoose, ntlmgoose). A
 library that needs goose-crypto keeps its `crypto.*` imports and declares
 it at the version gslib.goose names (`import crypto from
-"SorinS/goose-crypto@v0.9.5";`); bigmongoose, asn1goose, x509goose,
+"SorinS/goose-crypto@v0.9.6";`); bigmongoose, asn1goose, x509goose,
 tlsgoose and entropygoose are retired, their libraries being
 goose-crypto's, and sshgoose has no sync while ssh is goose-crypto's too. The
 table at the top of the script maps each library to its repository and
@@ -1317,7 +1316,7 @@ its examples.
 
 ## Requirements
 
-goose-crypto v0.9.5, beside gslib.git as goose-crypto.git for the tests
+goose-crypto v0.9.6, beside gslib.git as goose-crypto.git for the tests
 that read its vectors (the fuzz targets, mail's and sspi's live checks).
 
 goose.git's master from 0df078fe (#345, v2026.4-69) on: bignum copies

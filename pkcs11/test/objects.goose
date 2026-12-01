@@ -6,7 +6,7 @@
 // given); searches in batches; and p11's find_object and its errors.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.pkcs11;
 import gslib.pkcs11.p11;
 import hsm;

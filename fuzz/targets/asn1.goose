@@ -4,7 +4,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import crypto.asn1;
 
 fn probe(buf: const u8[:], t: asn1::Tlv, ber: bool) {

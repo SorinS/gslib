@@ -14,7 +14,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import crypto.asn1;
 import crypto.ssh;
 import crypto.ssh.keys;

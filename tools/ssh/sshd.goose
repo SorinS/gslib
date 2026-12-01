@@ -29,7 +29,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import crypto.ssh;
 import crypto.bignum;
 import crypto.asn1;

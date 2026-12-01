@@ -10,7 +10,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.krb5;
 import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;

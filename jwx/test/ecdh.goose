@@ -6,7 +6,7 @@
 // the KDF give another key, and the message is refused.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.jwx;
 import gslib.jwx.jwa;
 import gslib.jwx.jwk;

@@ -5,7 +5,7 @@
 // wrong secret, no Message-Authenticator, an unknown State, CoA.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.radius;
 import gslib.radius.mschap;
 import gslib.radius.eap;

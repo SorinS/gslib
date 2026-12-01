@@ -7,7 +7,7 @@
 import std;
 import binary;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
 import gslib.encoding.cbor;
 
 var failures = 0;
