@@ -544,7 +544,11 @@ class Ctx:
             return self.pin(name)
         if name in EXTERNAL:
             # The checkout beside gslib.git, wherever the repositories are.
-            return os.path.relpath(os.path.join(os.path.dirname(GSLIB), EXTERNAL[name]["repo"] + ".git"), here)
+            # Outside dest, so through the real paths: a dest under a
+            # symlink (macOS's /var/folders is /private/var/folders) would
+            # otherwise give a path that climbs out of the wrong directory.
+            return os.path.relpath(os.path.realpath(os.path.join(os.path.dirname(GSLIB), EXTERNAL[name]["repo"] + ".git")),
+                                   os.path.realpath(here))
         return os.path.relpath(os.path.join(self.dest, SPLITS[name]["repo"] + ".git"), here)
 
     def ordered(self, names):
