@@ -1249,9 +1249,9 @@ scripts/split_push.py         the release pushed, in the same order
 Makefile                      the programs, checks and tests
 ```
 
-Each library came from a repository of its own (bigmongoose, asn1goose,
-x509goose, tlsgoose, sshgoose, ldapgoose, yamlgoose, httpgoose,
-compressgoose, mimegoose), and `git log --follow -- <group>/<lib>` shows that history.
+Each library came from a repository of its own (bigmongoose, goose-asn1,
+goose-x509, goose-tls, goose-ssh, goose-ldap, goose-yaml, goose-http,
+goose-compress, goose-mime), and `git log --follow -- <group>/<lib>` shows that history.
 The cryptography (entropy, bignum, asn1, x509, tls and ssh) was here up to
 v0.9.5 and is goose-crypto's since, with its history.
 
@@ -1261,20 +1261,20 @@ top, it copies a library's modules, C, tests, tools, scripts, README and
 examples into its repository beside gslib.git and rewrites the imports
 for a package of its own (`import gslib.net.http.fetch;` becomes
 `import http.fetch;`, and a library that needs another declares it, as
-`import net from "SorinS/netgoose@v0.9.8";`). net and ntlm, which http
-needs, have repositories of their own too (netgoose, ntlmgoose). A
+`import net from "SorinS/goose-net@v0.9.8";`). net and ntlm, which http
+needs, have repositories of their own too (goose-net, goose-ntlm). A
 library that needs goose-crypto keeps its `crypto.*` imports and declares
 it at the version gslib.goose names (`import crypto from
-"SorinS/goose-crypto@v0.9.8";`); bigmongoose, asn1goose, x509goose,
-tlsgoose and entropygoose are retired, their libraries being
-goose-crypto's, and sshgoose has no sync while ssh is goose-crypto's too. The
+"SorinS/goose-crypto@v0.9.8";`); bigmongoose, goose-asn1, goose-x509,
+goose-tls and goose-entropy are retired, their libraries being
+goose-crypto's, and goose-ssh has no sync while ssh is goose-crypto's too. The
 table at the top of the script maps each library to its repository and
 lists what is left out and why; the dependencies come from the imports,
 and a library needing one with no repository, or a cycle, stops it.
 
 ```bash
 python3 scripts/split.py --graph               # who needs whom, and the order to tag and push in
-python3 scripts/split.py --mode local          # sibling paths (../netgoose.git), to test the set
+python3 scripts/split.py --mode local          # sibling paths (../goose-net.git), to test the set
 python3 scripts/split.py --dry-run             # what would change in each repository
 python3 scripts/split.py                       # GitHub pins at gslib's tag, as published
 ```

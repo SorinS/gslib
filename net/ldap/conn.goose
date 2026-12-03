@@ -17,7 +17,7 @@
 // Requests are refused (-1, with c.error and c.message) once the
 // connection is closed and while StartTLS waits for its response; a
 // successful StartTLS sets c.tls_ready, after which the caller speaks
-// TLS on the transport (tlsgoose does) and goes on feeding the plaintext
+// TLS on the transport (goose-crypto's tls does) and goes on feeding the plaintext
 // here; whatever came in the clear after that response is dropped, not
 // read as LDAP (a man in the middle could have put it there: the
 // STARTTLS command injection of CVE-2011-0411). Responses to requests no longer outstanding (abandoned ones) are

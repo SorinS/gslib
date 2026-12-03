@@ -2,7 +2,7 @@
 """Sync gslib's libraries into their standalone repositories.
 
 Each library in SPLITS below also lives in a repository of its own beside
-gslib.git (netgoose.git for net, httpgoose.git for http, ...), as a
+gslib.git (goose-net.git for net, goose-http.git for http, ...), as a
 package named after the library. This copies a library's modules, its C
 and sidecars, tests with their vectors and expected outputs, tools,
 scripts, README and gslib's examples/<lib>/ into its repository, and
@@ -28,9 +28,9 @@ stops the sync with the reason.
 
 Dependencies are declared in one of two forms:
 
-  --mode pinned   (the default) GitHub pins, `"SorinS/netgoose@<tag>"`,
+  --mode pinned   (the default) GitHub pins, `"SorinS/goose-net@<tag>"`,
                   what the repositories publish;
-  --mode local    sibling paths, `"../netgoose.git"` (as deep as the
+  --mode local    sibling paths, `"../goose-net.git"` (as deep as the
                   file is), to build and test the whole set before the
                   tags exist.
 
@@ -121,7 +121,7 @@ EXTERNAL = external_pins()
 #   note      a paragraph added to the README's end
 SPLITS = {
     "net": dict(
-        repo="netgoose", subdirs=["src", "scripts", "test", "ip.goose", "idna.goose", "README.md"],
+        repo="goose-net", subdirs=["src", "scripts", "test", "ip.goose", "idna.goose", "README.md"],
         sidecar=(
             "// net's sidecar: the sockets of net.goose (src/net.c), compiled only\n"
             "// into programs that call them.\n"
@@ -137,7 +137,7 @@ SPLITS = {
              "//   import net;        // in a program whose root declares net"),
             ("net.goose", "// The libraries in net/ (http, ldap) are modules of their own, with their\n"
              "// own namespaces; this one, ip and idna are `net::`.",
-             "// http and ldap (httpgoose, ldapgoose) are packages of their own; this\n"
+             "// http and ldap (goose-http, goose-ldap) are packages of their own; this\n"
              "// one, ip and idna are `net::`."),
             ("ip.goose", "//   import net.ip;      // `import net.ip;` inside gslib",
              "//   import net.ip;"),
@@ -147,21 +147,21 @@ SPLITS = {
             ("README.md", "| `gslib.net.ip` |", "| `net.ip` |"),
             ("README.md", "| `gslib.net.idna` |", "| `net.idna` |"),
             ("README.md", "It is what gslib's http, ldap,\ndns and krb5 talk through, and what their tools serve on.",
-             "It is what gslib's http, ldap,\ndns and krb5 talk through (httpgoose and ldapgoose among them)."),
+             "It is what gslib's http, ldap,\ndns and krb5 talk through (goose-http and goose-ldap among them)."),
             ("README.md", "The C is `net/src/net.c`, named in `gslib.build`", "The C is `src/net.c`, named in `net.build`"),
             ("README.md", "python3 net/scripts/", "python3 scripts/"),
             ("README.md", " DNS itself, record by record, is gslib's dns |", " |"),
         ],
     ),
     "compress": dict(
-        repo="compressgoose",
+        repo="goose-compress",
         fixups=[
             ("scripts/run_tests.py", '"../../compress/README.md"', '"../README.md"'),
         ],
     ),
-    "yaml": dict(repo="yamlgoose"),
+    "yaml": dict(repo="goose-yaml"),
     "xml": dict(
-        repo="xmlgoose",
+        repo="goose-xml",
         gitignore=["__pycache__/"],
         fixups=[
             ("README.md", "`make test-xml` (`python3 encoding/xml/scripts/run_tests.py`) runs each\n`encoding/xml/test/*.goose`",
@@ -174,9 +174,9 @@ SPLITS = {
             ("README.md", "`scripts/differential.py` (`make differential-xml`; ", "`scripts/differential.py` ("),
         ],
     ),
-    "mime": dict(repo="mimegoose"),
+    "mime": dict(repo="goose-mime"),
     "ntlm": dict(
-        repo="ntlmgoose",
+        repo="goose-ntlm",
         exclude=[
             # goose-ntlm needs krb5, dns and http: krb5 and dns have no
             # repository, and http needs ntlm. interop.py drives
@@ -185,7 +185,7 @@ SPLITS = {
             "ntlm/scripts/interop.py", "ntlm/scripts/gontlm/",
             # SPNEGO is krb5's (krb5.spnego); no repository.
             "ntlm/test/spnego.goose", "examples/ntlm/spnego.goose",
-            # http needs ntlm: this one is httpgoose's to show.
+            # http needs ntlm: this one is goose-http's to show.
             "examples/ntlm/http_client.goose",
         ],
         gitignore=["__pycache__/"],
@@ -197,7 +197,7 @@ SPLITS = {
             "`examples/ntlm`).\n"),
     ),
     "radius": dict(
-        repo="radiusgoose",
+        repo="goose-radius",
         gitignore=["__pycache__/"],
         fixups=[
             ("README.md", "make test-radius                                  # or: cd radius && python3 scripts/run_tests.py",
@@ -207,7 +207,7 @@ SPLITS = {
         ],
     ),
     "krb5": dict(
-        repo="krb5goose",
+        repo="goose-krb5",
         gitignore=["__pycache__/"],
         fixups=[
             ("README.md", "`make test-krb5` (`scripts/run_tests.py`, every", "`python3 scripts/run_tests.py` (every"),
@@ -216,7 +216,7 @@ SPLITS = {
         ],
     ),
     "smb": dict(
-        repo="smbgoose",
+        repo="goose-smb",
         gitignore=["__pycache__/"],
         fixups=[
             ("README.md", "make test-smb                                     # or: cd smb && python3 scripts/run_tests.py",
@@ -227,7 +227,7 @@ SPLITS = {
         ],
     ),
     "kmip": dict(
-        repo="kmipgoose",
+        repo="goose-kmip",
         gitignore=["__pycache__/", "test/oasis-cache/"],
         fixups=[
             ("README.md", "make test-kmip                                    # or: cd kmip && python3 scripts/run_tests.py",
@@ -237,7 +237,7 @@ SPLITS = {
         ],
     ),
     "service": dict(
-        repo="servicegoose",
+        repo="goose-service",
         sidecar=(
             "// service's sidecar: src/service.c, the service managers' side (the\n"
             "// Windows service control manager, POSIX signals, systemctl and\n"
@@ -254,7 +254,7 @@ SPLITS = {
         ],
     ),
     "sys": dict(
-        repo="osgoose",
+        repo="goose-os",
         sidecar=(
             "// sys's sidecar: src/, the system calls (posix.c, unix.c and spawn.c on POSIX,\n"
             "// win.c, winreg.c, winmgmt.c and winspawn.c on Windows, and the stubs for what a\n"
@@ -282,7 +282,7 @@ SPLITS = {
         ],
     ),
     "sspi": dict(
-        repo="sspigoose",
+        repo="goose-sspi",
         sidecar=(
             "// sspi's sidecar. sspi has no C: its extern blocks bind Windows'\n"
             "// DLLs, which other platforms do not have, and \"-\" leaves them\n"
@@ -301,7 +301,7 @@ SPLITS = {
             "goose-ntlm, is in gslib.\n"),
     ),
     "regex": dict(
-        repo="regexgoose",
+        repo="goose-regex",
         # bench/rust and scripts/oracle are cargo projects.
         gitignore=["__pycache__/", "target/"],
         fixups=[
@@ -310,23 +310,23 @@ SPLITS = {
             ("README.md", "make differential-regex  # scripts/differential.py:", "python3 scripts/differential.py   #"),
         ],
     ),
-    "ldap": dict(repo="ldapgoose"),
+    "ldap": dict(repo="goose-ldap"),
     "http": dict(
-        repo="httpgoose",
+        repo="goose-http",
         fixups=[
-            # net's tests are netgoose's.
+            # net's tests are goose-net's.
             ("scripts/run_tests.py",
              "run once (net's own tests, net/src/net.c's among them, are net's\n"
              "scripts/run_tests.py). --native also builds",
              "run once (net's own tests, net/src/net.c's among them, are\n"
-             "netgoose's). --native also builds"),
+             "goose-net's). --native also builds"),
             # The README names gslib's modules where they are separate packages here.
             ("README.md",
              "Sockets from gslib's `net` module (`net.goose`, C in `net/src/net.c`)",
-             "Sockets from [netgoose](https://github.com/SorinS/netgoose)"),
+             "Sockets from [goose-net](https://github.com/SorinS/goose-net)"),
             ("README.md",
              "(gslib's ntlm: `NTLM`",
-             "([ntlmgoose](https://github.com/SorinS/ntlmgoose): `NTLM`"),
+             "([goose-ntlm](https://github.com/SorinS/goose-ntlm): `NTLM`"),
         ],
     ),
 }

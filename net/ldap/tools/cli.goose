@@ -1,6 +1,6 @@
 // What the goose-ldap* tools share, as OpenLDAP's client tools have it:
 // the common options, connecting to an LDAP URL (ldap://, ldaps://,
-// ldapi://) with StartTLS (-Z, -ZZ) through tlsgoose, binding (-x
+// ldapi://) with StartTLS (-Z, -ZZ) through goose-crypto's tls, binding (-x
 // simple, -Y EXTERNAL, PLAIN or DIGEST-MD5), the request controls of -M
 // and -e, sending and receiving, and errors written as ldap_err2string
 // writes them. TLS takes OpenLDAP's environment: LDAPTLS_CACERT (a PEM

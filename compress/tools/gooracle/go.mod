@@ -1,3 +1,3 @@
-module compressgoose/tools/gooracle
+module goose-compress/tools/gooracle
 
 go 1.27

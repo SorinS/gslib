@@ -546,6 +546,6 @@ Speed, built native (Apple M-series), 3.1 MB of text:
 
 ## Credits
 
-The inflate began as `http/flate.goose` of gslib.git (and httpgoose.git):
+The inflate began as `http/flate.goose` of gslib.git (and goose-http.git):
 its fixed-size streaming design, gzip header handling, tests and
 differential script.

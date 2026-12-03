@@ -185,8 +185,7 @@ tools/goldap.sh search <url> <base> <filter> [binddn password]   # go-ldap's cli
 
 They take the compiler from `$GOOSE`, else `goose` on PATH, else
 `../goose.git/build/goose` (run_tests.py and interop.py also take
-`--goose`), and asn1goose.git, bigmongoose.git, x509goose.git and
-tlsgoose.git beside this repository. interop.py also needs OpenLDAP 2.5
+`--goose`). interop.py also needs OpenLDAP 2.5
 or later (`slapd`, `slapadd` and the client tools; `--openldap PREFIX`,
 `$OPENLDAP`, else Homebrew's), `openssl`, and Go with go-ldap v3.4.4 in
 the module cache; it runs slapd as you, on free ports of 127.0.0.1 and a

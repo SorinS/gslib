@@ -1,5 +1,5 @@
 // Go's mime, mime/quotedprintable, mime/multipart and net/textproto as the
-// oracle for mimegoose:
+// oracle for goose-mime:
 //
 //	mimeoracle unicode
 //	    writes mime's unicode.goose: strconv.IsPrint's and unicode.ToLower's tables, from Go itself

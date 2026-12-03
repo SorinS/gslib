@@ -1,5 +1,5 @@
 // goose-httpd: an HTTP/1.1 and HTTP/2 server of static files, over TCP
-// or TLS (tlsgoose), for trying the package against real clients.
+// or TLS (goose-crypto's tls), for trying the package against real clients.
 //
 //   goose-httpd --root DIR [--listen 127.0.0.1] [--port 8080]
 //               [--cert chain.pem --key key.pem [--tls-max 1.2|1.3]]
