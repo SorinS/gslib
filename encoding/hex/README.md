@@ -5,10 +5,10 @@ digits for each byte, high nibble first (RFC 4648 §8's base16, whose own
 digits are uppercase), read back in either case. Digests, keys, test
 vectors, fingerprints and protocol traces are all shown and read this way.
 
-`encode` and `decode` are the `hex` module proposed for Goose's standard
-library ([aardappel/goose#445](https://github.com/aardappel/goose/pull/445)),
-kept the same as it; the other functions are gslib's from before, written
-over those two.
+`encode` and `decode` were written for a proposal to Goose's standard
+library ([aardappel/goose#445](https://github.com/aardappel/goose/pull/445),
+closed: hex stays a library); the other functions are gslib's from before,
+written over those two.
 
 ```goose
 import gslib from "SorinS/gslib@v0.9.8";

@@ -16,11 +16,11 @@
 // clang builds for x86-64 they run as AVX2 or AVX-512 code on a CPU that has
 // it.
 //
-// Up to the line that says so below, the code is that of the `hex` module
-// proposed for Goose's standard library (aardappel/goose#445), and is kept
-// the same as it. After that line come the functions gslib's hex had up to
-// v0.9.8 (encode_upper, encode_ct, to_str and dump), written over it, so
-// that code written for them keeps working.
+// Up to the line that says so below are encode and decode, written for a
+// proposal to Goose's standard library (aardappel/goose#445, closed: hex
+// stays a library). After that line come the functions gslib's hex had up
+// to v0.9.8 (encode_upper, encode_ct, to_str and dump), written over them,
+// so that code written for them keeps working.
 
 namespace hex;
 
@@ -144,8 +144,8 @@ fn decode(out: u8[>..]&, src: const u8[:]) -> bool {
     return valid;
 }
 
-// ---- Up to here, aardappel/goose#445's hex. What follows is the rest of
-// ---- gslib's interface up to v0.9.8, over the functions above.
+// ---- Up to here, encode and decode. What follows is the rest of gslib's
+// ---- interface up to v0.9.8, over the functions above.
 
 // Appends the uppercase hex of `src` to `out`: "00FF1A".
 fn encode_upper(out: u8[>..]&, src: const u8[:]) {

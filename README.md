@@ -24,7 +24,7 @@ quic and websocket libraries, which were here up to v0.9.5, are gone.
 | `encoding/yaml` | YAML 1.2 | [README](encoding/yaml/README.md) |
 | `encoding/xml` | XML 1.0 and Namespaces, parsed for documents from strangers (no DTDs or entities, limits, strict well-formedness, unique IDs), built and written; Canonical XML 1.0 and 1.1 and Exclusive XML Canonicalization; XML Signature (enveloped, RSA, RSA-PSS, ECDSA, Ed25519), verified against signature wrapping; XML Encryption (AES-GCM, RSA-OAEP, ECDH-ES; AES-CBC and RSA 1.5 to decrypt, opted into): what SAML is built on | [README](encoding/xml/README.md) |
 | `encoding/cbor` | CBOR (RFC 8949) decoded strictly for data from strangers (definite lengths unless opted into, no duplicate map keys, UTF-8 checked, depth, item and size limits, the shortest or the deterministic form when asked; tags passed through) and written in the core deterministic encoding; diagnostic notation; COSE_Key (RFC 9052/9053, RFC 8230) for EC2, OKP and RSA keys and signatures by ES256/384/512, EdDSA, Ed25519, Ed448, PS256/384/512, RS256/384/512, converted to and from JWKs and SubjectPublicKeyInfo: what WebAuthn is built on | [README](encoding/cbor/README.md) |
-| `encoding/hex` | Bytes as hex text and back, as Go's encoding/hex: `encode` and `decode` are the module proposed for Goose's standard library (lowercase out, either case in, strict, the output left alone on bad input; in blocks whose digits are computed, which clang and gcc vectorize, with AVX2 and AVX-512 versions under clang), and uppercase, an encoder that looks up no digit, `to_str` and dumps in hexdump -C's layout are kept over them | [README](encoding/hex/README.md) |
+| `encoding/hex` | Bytes as hex text and back, as Go's encoding/hex: `encode` and `decode` (lowercase out, either case in, strict, the output left alone on bad input; in blocks whose digits are computed, which clang and gcc vectorize, with AVX2 and AVX-512 versions under clang), and uppercase, an encoder that looks up no digit, `to_str` and dumps in hexdump -C's layout are kept over them | [README](encoding/hex/README.md) |
 | `compress` | Compression and archives, as Go's compress/* and archive/*, plus xz: DEFLATE, gzip, zlib, LZW, bzip2, xz and LZMA, zip, tar; reading and writing | [README](compress/README.md) |
 | `mime` | MIME, as Go's mime, mime/quotedprintable and mime/multipart, and net/textproto's header sections: media types, RFC 2047 encoded-words, file extensions' types, quoted-printable, multipart bodies and forms | [README](mime/README.md) |
 | `krb5` | Kerberos V5 (RFC 4120) as go-krb5 has it: TGTs and service tickets (password, keytab, cross-realm, referrals, FAST armoring), the acceptor, GSS-API (RFC 4121), SPNEGO and HTTP Negotiate, Microsoft's PAC, keytabs and credential caches; goose-krb5 (kinit, kvno, klist) and goose-gss | [README](krb5/README.md) |
@@ -1019,9 +1019,10 @@ Digests, keys, test vectors, fingerprints and traces are shown and read as
 hex. `encoding/hex` is Go's encoding/hex in two functions: `encode`
 appends two lowercase digits per byte, and `decode` reads either case and
 refuses anything but pairs of digits, leaving its output as it was. Those
-two are the `hex` module proposed for Goose's standard library
-([aardappel/goose#445](https://github.com/aardappel/goose/pull/445)), kept
-the same as it, and gslib's earlier interface stays, written over them:
+two were written for a proposal to Goose's standard library
+([aardappel/goose#445](https://github.com/aardappel/goose/pull/445),
+closed: hex stays a library), and gslib's earlier interface stays,
+written over them:
 `encode_upper`, `encode_ct` (no digit looked up), `to_str` and `dump` in
 `hexdump -C`'s layout. `value` still gives `hex::INVALID` for anything but
 a digit, which is 16 now rather than 255. `encode` and `decode` take whole
