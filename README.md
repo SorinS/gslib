@@ -24,7 +24,7 @@ quic and websocket libraries, which were here up to v0.9.5, are gone.
 | `encoding/yaml` | YAML 1.2 | [README](encoding/yaml/README.md) |
 | `encoding/xml` | XML 1.0 and Namespaces, parsed for documents from strangers (no DTDs or entities, limits, strict well-formedness, unique IDs), built and written; Canonical XML 1.0 and 1.1 and Exclusive XML Canonicalization; XML Signature (enveloped, RSA, RSA-PSS, ECDSA, Ed25519), verified against signature wrapping; XML Encryption (AES-GCM, RSA-OAEP, ECDH-ES; AES-CBC and RSA 1.5 to decrypt, opted into): what SAML is built on | [README](encoding/xml/README.md) |
 | `encoding/cbor` | CBOR (RFC 8949) decoded strictly for data from strangers (definite lengths unless opted into, no duplicate map keys, UTF-8 checked, depth, item and size limits, the shortest or the deterministic form when asked; tags passed through) and written in the core deterministic encoding; diagnostic notation; COSE_Key (RFC 9052/9053, RFC 8230) for EC2, OKP and RSA keys and signatures by ES256/384/512, EdDSA, Ed25519, Ed448, PS256/384/512, RS256/384/512, converted to and from JWKs and SubjectPublicKeyInfo: what WebAuthn is built on | [README](encoding/cbor/README.md) |
-| `encoding/hex` | Bytes as hex text and back, as Go's encoding/hex: lowercase or uppercase, decoded strictly in either case with the output left alone on bad input; decode and encode_ct constant time (the digits computed, no exits chosen by the bytes), vectorized; dumps in hexdump -C's layout | [README](encoding/hex/README.md) |
+| `encoding/hex` | Bytes as hex text and back, as Go's encoding/hex: `encode` and `decode` are the module proposed for Goose's standard library (lowercase out, either case in, strict, the output left alone on bad input; in blocks whose digits are computed, which clang and gcc vectorize, with AVX2 and AVX-512 versions under clang), and uppercase, an encoder that looks up no digit, `to_str` and dumps in hexdump -C's layout are kept over them | [README](encoding/hex/README.md) |
 | `compress` | Compression and archives, as Go's compress/* and archive/*, plus xz: DEFLATE, gzip, zlib, LZW, bzip2, xz and LZMA, zip, tar; reading and writing | [README](compress/README.md) |
 | `mime` | MIME, as Go's mime, mime/quotedprintable and mime/multipart, and net/textproto's header sections: media types, RFC 2047 encoded-words, file extensions' types, quoted-printable, multipart bodies and forms | [README](mime/README.md) |
 | `krb5` | Kerberos V5 (RFC 4120) as go-krb5 has it: TGTs and service tickets (password, keytab, cross-realm, referrals, FAST armoring), the acceptor, GSS-API (RFC 4121), SPNEGO and HTTP Negotiate, Microsoft's PAC, keytabs and credential caches; goose-krb5 (kinit, kvno, klist) and goose-gss | [README](krb5/README.md) |
@@ -1015,24 +1015,29 @@ PCRE2 and POSIX regex.h.
 
 ### hex: bytes as hex text
 
-Digests, keys, test vectors, fingerprints and traces are shown and read
-as hex, and gslib's libraries each had their own few lines for it: tsp,
-tpm2, openpgp, kmip, x509, cbor and the tests. `encoding/hex` is the one
-place for it, as Go's encoding/hex: `encode` and `encode_upper` append
-two digits per byte, `to_str` returns them, `decode` reads either case
-and refuses anything but pairs of digits, leaving its output as it was,
-and `dump` writes `hexdump -C`'s layout. `encode_ct` and `decode` follow
-std's base64: the digits are computed rather than looked up in a table,
-and `decode` gathers validity across the whole input rather than
-stopping at the first bad character, so the hex of a key takes the same
-path whatever the key holds. `encode` does too from 16 bytes on, and
-below that uses a 16-byte table, which keeps it as fast as the copies for
-a few bytes; keys go through `encode_ct`. The long loops are `simd fn`s
-the C compiler vectorizes: on an M1, from 16 bytes up encode is 1.4 to 7
-times as fast as the copies and decode 4.7 to 15 times, and below that
-encode is within 5% of them (the same loop) and decode faster. Tested on RFC 4648's
-base16 vectors, all 256 bytes and characters and every length to 40
-against a plain reference, refused input, and hexdump -C's own output.
+Digests, keys, test vectors, fingerprints and traces are shown and read as
+hex. `encoding/hex` is Go's encoding/hex in two functions: `encode`
+appends two lowercase digits per byte, and `decode` reads either case and
+refuses anything but pairs of digits, leaving its output as it was. Those
+two are the `hex` module proposed for Goose's standard library
+([aardappel/goose#445](https://github.com/aardappel/goose/pull/445)), kept
+the same as it, and gslib's earlier interface stays, written over them:
+`encode_upper`, `encode_ct` (no digit looked up), `to_str` and `dump` in
+`hexdump -C`'s layout. `value` still gives `hex::INVALID` for anything but
+a digit, which is 16 now rather than 255. `encode` and `decode` take whole
+blocks first, 64 bytes a step and then 16 (`decode` then 8 as well), whose
+digits are computed rather than looked up, as std's base64's are, in loops
+of a fixed length that clang and gcc vectorize. The blocks are `simd fn`s,
+so with clang on x86-64 they run as AVX2 or AVX-512 code where the CPU has
+it. The bytes that do not fill a block go one at a time, `encode`'s with
+their digits from a 16-character table. Against the loops a program writes
+for itself, on random bytes, 64 KiB encode 9 times as fast on an M1, 12
+times on an i7-8700 with clang 17 and 7 times with gcc 14, and decode 16,
+49 and 16 times; below 16 bytes encode is level with the plain loop and
+decode from level to 5 times as fast. Nothing is promised about timing.
+Tested on RFC 4648's base16 vectors, round trips at every length to 200,
+all 256 bytes at every position of texts either side of each step, random
+texts and refused input: 173,859 checks against a plain codec.
 
 ## Post-quantum cryptography
 
