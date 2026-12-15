@@ -133,7 +133,7 @@ is never delivered to a location that fails the check.
 ## Using it
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.8";
+import gslib from "SorinS/gslib@v0.9.9";
 import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.saml;
 import gslib.saml.metadata;

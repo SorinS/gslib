@@ -74,7 +74,7 @@ package is needed.
   write.
 
 ```goose
-import gslib from "SorinS/gslib@v0.9.8";   // or a path to gslib.git
+import gslib from "SorinS/gslib@v0.9.9";   // or a path to gslib.git
 import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.encoding.yaml;
 
