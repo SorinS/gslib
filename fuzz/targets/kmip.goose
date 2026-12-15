@@ -13,7 +13,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.kmip;
 import gslib.kmip.server;
 import crypto.x509;

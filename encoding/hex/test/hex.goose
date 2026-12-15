@@ -6,7 +6,7 @@
 // the builder holds, and invalid input leaving the builder as it was.
 import std;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.encoding.hex;
 
 let LOWER = "0123456789abcdef";

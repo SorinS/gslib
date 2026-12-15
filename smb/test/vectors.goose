@@ -8,7 +8,7 @@
 // signing, AES-256 keys and the 256-bit ciphers, tampering refused.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.smb;
 import gslib.smb.smb_crypto;
 import crypto.bignum;

@@ -7,7 +7,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.ntlm;
 import gslib.ntlm.messages;
 import gslib.ntlm.session;

@@ -6,7 +6,7 @@
 // resolution examples for the xml:base join.
 import std;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.encoding.xml;
 import gslib.encoding.xml.c14n;
 

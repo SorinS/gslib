@@ -10,7 +10,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import crypto.x509;
 import crypto.x509.keys;
 import crypto.x509.pool;

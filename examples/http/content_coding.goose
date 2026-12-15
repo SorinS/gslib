@@ -8,7 +8,7 @@
 
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.compress;
 import gslib.compress.gzip;
 import gslib.compress.zlib;

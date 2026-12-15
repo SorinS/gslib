@@ -4,7 +4,7 @@
 // ntlm acceptor in memory.
 import std;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.mail;
 import gslib.mail.sasl;
 import gslib.ntlm;

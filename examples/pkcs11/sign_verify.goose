@@ -15,7 +15,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.pkcs11;
 import crypto.bignum;
 import crypto.bignum.rsa;

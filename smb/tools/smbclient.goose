@@ -38,7 +38,7 @@
 import std;
 import os;
 import gslib from "../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.smb;
 import gslib.smb.messages;
 import gslib.smb.client;

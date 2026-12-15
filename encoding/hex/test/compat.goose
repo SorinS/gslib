@@ -7,7 +7,7 @@
 // was; appending to text already there; and dump against hexdump -C.
 import std;
 import gslib from "../../..";
-import crypto from "SorinS/goose-crypto@v0.9.8";
+import crypto from "SorinS/goose-crypto@v0.9.9";
 import gslib.encoding.hex;
 
 var failures = 0;
