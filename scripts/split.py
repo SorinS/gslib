@@ -43,7 +43,8 @@ those import lines, so running with the same mode twice changes nothing.
 
 Each repository keeps its own LICENSE (a template copyright line is set
 to SPLIT_COPYRIGHT), .gitignore (gslib's lines for the library are merged
-in) and any file the sync does not produce. A tracked file under what
+in) and any file the sync does not produce; its .gitattributes is
+gslib's. A tracked file under what
 the sync manages (the package's .goose and .build files at the top,
 src/, test/, tools/, scripts/, examples/, data/) that it no longer
 produces came from an older copy of the library and is deleted, unless
@@ -335,7 +336,7 @@ SPLITS = {
 # does not produce is stale.
 MANAGED_DIRS = ("src/", "test/", "tools/", "scripts/", "examples/", "data/")
 # Kept whatever the sync produces.
-KEPT = (".gitignore", "LICENSE")
+KEPT = (".gitignore", "LICENSE", ".gitattributes")
 
 # Modules that are not gslib's: never rewritten.
 IMPORT_RE = re.compile(r'^(\s*)import\s+(\.?[A-Za-z_][\w.]*)\s*(?:from\s+"([^"]*)")?\s*;(.*)$')
@@ -818,6 +819,12 @@ def sync(ctx, lib, args):
     merged = merge_gitignore(open(gi).read() if os.path.exists(gi) else "", lib)
     if merged:
         want[".gitignore"] = (merged.encode(), False)
+    # .gitattributes: gslib's, so that each repository checks out byte for
+    # byte on Windows too (Git for Windows' core.autocrlf=true would put CRs
+    # into the vector files the tests read).
+    ga = os.path.join(GSLIB, ".gitattributes")
+    if os.path.exists(ga):
+        want[".gitattributes"] = (open(ga, "rb").read(), False)
 
     for rpath, (data, exe) in sorted(want.items()):
         dst = os.path.join(repo_dir, rpath)
