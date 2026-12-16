@@ -1,0 +1,4 @@
+# Every file checked out byte for byte, on Windows too: Git for Windows'
+# default (core.autocrlf=true) checks text out with CRLF, and the tests and
+# the code under them read vector files exactly as they are.
+* -text
