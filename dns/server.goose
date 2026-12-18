@@ -355,6 +355,22 @@ fn serve<F>(srv: Server&, cfg: const ServerConfig&) {
             };
             handled++;
         }
-        net::close(c);
+        close_tcp(c, chunk);
     }
+}
+
+// Closes a TCP connection whose answers are written: the write side first,
+// so the client reads the last answer and then the end of the stream, then
+// what it sent that was not read (queries past tcp_queries), for up to 50
+// ms a read, so that the close does not reset the connection. Windows drops
+// a reset connection's unread data, and the last answer with it.
+fn close_tcp(c: i64, chunk: u8[:]) {
+    let sh = net::shutdown(c, net::SHUT_WRITE);
+    var drained = 0;
+    while drained < 65536 {
+        let n = net::read(c, chunk, 50);
+        if n <= 0 { break; }
+        drained += n;
+    }
+    net::close(c);
 }
