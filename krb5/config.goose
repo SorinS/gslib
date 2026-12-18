@@ -16,6 +16,7 @@ namespace krb5;
 import std;
 import os;
 import krb5.krb5_crypto;
+import sys;
 
 struct ConfEntry { path: u8[], value: u8[] }
 struct Config { entries: ConfEntry[] }
@@ -186,16 +187,17 @@ fn config_parse(text: const u8[:]) -> Config, i64 {
     return Config { entries: entries }, err;
 }
 
-// Reads the files of a ':'-separated list (MIT's KRB5_CONFIG), in order;
-// files that cannot be read are skipped, as by MIT's profile library, but
-// ERR_FILE if none can (go-krb5's config.Load fails on a file it cannot
-// open, and so does MIT's profile_init then).
+// Reads the files of a list (MIT's KRB5_CONFIG, separated by sys::list_sep:
+// ';' on Windows, where ':' belongs to drive letters, else ':'), in order; files that cannot be read are skipped, as by MIT's
+// profile library, but ERR_FILE if none can (go-krb5's config.Load fails
+// on a file it cannot open, and so does MIT's profile_init then).
 fn config_load(paths: const u8[:]) -> Config, i64 {
     var entries: ConfEntry[>..] = [];
     var read = 0;
     var s = 0;
+    let sep = sys::list_sep();
     for j in paths.len + 1 {
-        if j < paths.len && paths[j] != ':' { continue; }
+        if j < paths.len && paths[j] != sep { continue; }
         let p = paths[s..j];
         s = j + 1;
         if p.len == 0 { continue; }
@@ -232,8 +234,9 @@ fn default_config() -> Config, i64 {
 
 fn any_file_exists(paths: const u8[:]) -> bool {
     var s = 0;
+    let sep = sys::list_sep();
     for j in paths.len + 1 {
-        if j < paths.len && paths[j] != ':' { continue; }
+        if j < paths.len && paths[j] != sep { continue; }
         let p = paths[s..j];
         s = j + 1;
         if p.len > 0 && file_exists(p) { return true; }

@@ -13,6 +13,7 @@ import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.keytab;
 import gslib.krb5.ccache;
+import gslib.sys;
 import tv;
 
 fn same_entries(what: const u8[:], a: const krb5::KeytabEntry[:], b: const krb5::KeytabEntry[:]) {
@@ -169,7 +170,7 @@ fn odd_keytabs() {
 }
 
 fn saving() {
-    let path = "/tmp/krb5_files_test.keytab";
+    let path = str(sys::temp_dir(), "/krb5_files_test.keytab");
     let es, err = krb5::keytab_entries_from_password(krb5::NT_PRINCIPAL, "alice", "EXAMPLE.COM", "secret", 2,
                                                      [18, 17, 23], 1700000000);
     tv::check_int("from password", err, krb5::OK);
@@ -182,12 +183,13 @@ fn saving() {
     tv::check("rc4 key from keytab", kerr == krb5::OK && k.value == want.value && kv == 2);
     delete_file(path);
 
-    let cpath = "FILE:/tmp/krb5_files_test.ccache";
+    let cfile = str(sys::temp_dir(), "/krb5_files_test.ccache");
+    let cpath = str("FILE:", cfile);
     let cc = krb5::ccache_new(krb5::NT_PRINCIPAL, "alice", "EXAMPLE.COM");
     tv::check_int("ccache save", krb5::ccache_save(cpath, cc), krb5::OK);
     let cb, cerr = krb5::ccache_load(cpath);
     tv::check("ccache load", cerr == krb5::OK && cb.principal == "alice" && cb.realm == "EXAMPLE.COM");
-    delete_file("/tmp/krb5_files_test.ccache");
+    delete_file(cfile);
     let p, ok = krb5::ccache_path("KCM:1000");
     tv::check("KCM is not a file", !ok);
     let p2, ok2 = krb5::ccache_path("C:\\Users\\x\\krb5cc");

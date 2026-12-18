@@ -15,14 +15,13 @@ import gslib.krb5.krb5_crypto;
 import gslib.krb5.messages;
 import gslib.krb5.keytab;
 import gslib.krb5.ccache;
+import gslib.sys;
 
 let NOW: i64 = 1800000000;
 
+// A fresh file name in the system's temporary directory.
 fn temp_path(suffix: const u8[:]) -> u8[>..] {
-    var dir: u8[>..] = [];
-    if !env("TMPDIR", dir) || dir.len == 0 { dir.append("/tmp"); }
-    if dir[dir.len - 1] != '/' { dir.push('/'); }
-    return str(dir, "goose-example-", time_ns(), suffix);
+    return str(sys::temp_dir(), "/goose-example-", time_ns(), suffix);
 }
 
 // A ticket for `server` to alice, encrypted in the server's key, and the

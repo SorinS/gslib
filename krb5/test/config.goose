@@ -12,6 +12,7 @@ import gslib.krb5;
 import gslib.krb5.krb5_crypto;
 import gslib.krb5.config;
 import gslib.krb5.client;
+import gslib.sys;
 import tv;
 
 fn parse() {
@@ -172,43 +173,57 @@ fn paths() {
     hp("X.Y", "X.Y", "");
 }
 
+// A file of the system's temporary directory, and a list of files as
+// KRB5_CONFIG writes them (sys::list_sep between them).
+fn tmp(name: const u8[:]) -> u8[>..] { str(sys::temp_dir(), "/", name) }
+
+fn conf_list(a: const u8[:], b: const u8[:]) -> u8[>..] {
+    var l: u8[>..] = [];
+    l.append(a);
+    l.push(sys::list_sep());
+    l.append(b);
+    return l;
+}
+
 fn includes() {
-    let dir = "/tmp/krb5_config_test.d";
+    let dir = tmp("krb5_config_test.d");
     make_dir(dir);
-    write_file("/tmp/krb5_config_test.d/10-realms", "[realms]\n INC.REALM = {\n  kdc = inc.example:750\n }\n");
-    write_file("/tmp/krb5_config_test.d/skip.txt", "[libdefaults]\n default_realm = WRONG\n");
-    write_file("/tmp/krb5_config_test.inc", "[libdefaults]\n clockskew = 10m\n");
-    let text = "include /tmp/krb5_config_test.inc\nincludedir /tmp/krb5_config_test.d\n[libdefaults]\n default_realm = INC.REALM\n";
-    write_file("/tmp/krb5_config_test.conf", text);
-    let cfg, err = krb5::config_load("/tmp/nonexistent_krb5.conf:/tmp/krb5_config_test.conf");
+    write_file(str(dir, "/10-realms"), "[realms]\n INC.REALM = {\n  kdc = inc.example:750\n }\n");
+    write_file(str(dir, "/skip.txt"), "[libdefaults]\n default_realm = WRONG\n");
+    let inc = tmp("krb5_config_test.inc");
+    write_file(inc, "[libdefaults]\n clockskew = 10m\n");
+    let conf = tmp("krb5_config_test.conf");
+    write_file(conf, str("include ", inc, "\nincludedir ", dir, "\n[libdefaults]\n default_realm = INC.REALM\n"));
+    let cfg, err = krb5::config_load(conf_list(tmp("nonexistent_krb5.conf"), conf));
     tv::check_int("load", err, krb5::OK);
     let r, ok = krb5::default_realm(cfg);
     tv::check("default realm after includes", ok && r == "INC.REALM");
     tv::check_int("included clockskew", krb5::conf_duration(cfg, "libdefaults/clockskew", 300), 600);
     let ks = krb5::realm_kdcs(cfg, "INC.REALM");
     for k in ks { tv::check("includedir kdc", k.host == "inc.example" && k.port == 750); }
-    delete_file("/tmp/krb5_config_test.d/10-realms");
-    delete_file("/tmp/krb5_config_test.d/skip.txt");
+    delete_file(str(dir, "/10-realms"));
+    delete_file(str(dir, "/skip.txt"));
     delete_dir(dir);
-    delete_file("/tmp/krb5_config_test.inc");
-    delete_file("/tmp/krb5_config_test.conf");
+    delete_file(inc);
+    delete_file(conf);
 }
 
 // A path that cannot be read is ERR_FILE, alone or with every other
 // file of the list; with one file that can, the others are skipped.
 fn missing() {
-    let c1, e1 = krb5::config_load("/tmp/nonexistent_krb5.conf");
+    let c1, e1 = krb5::config_load(tmp("nonexistent_krb5.conf"));
     tv::check_int("missing file", e1, krb5::ERR_FILE);
-    let c2, e2 = krb5::config_load("/tmp/nonexistent_krb5.conf:/tmp/nonexistent_krb5_2.conf");
+    let c2, e2 = krb5::config_load(conf_list(tmp("nonexistent_krb5.conf"), tmp("nonexistent_krb5_2.conf")));
     tv::check_int("missing list", e2, krb5::ERR_FILE);
     let c3, e3 = krb5::config_load("");
     tv::check_int("empty list", e3, krb5::ERR_FILE);
-    write_file("/tmp/krb5_config_missing.conf", "[libdefaults]\n default_realm = ONE.REALM\n");
-    let c4, e4 = krb5::config_load("/tmp/nonexistent_krb5.conf:/tmp/krb5_config_missing.conf");
+    let present = tmp("krb5_config_missing.conf");
+    write_file(present, "[libdefaults]\n default_realm = ONE.REALM\n");
+    let c4, e4 = krb5::config_load(conf_list(tmp("nonexistent_krb5.conf"), present));
     tv::check_int("missing then present", e4, krb5::OK);
     let r, ok = krb5::default_realm(c4);
     tv::check("realm of the present file", ok && r == "ONE.REALM");
-    delete_file("/tmp/krb5_config_missing.conf");
+    delete_file(present);
 }
 
 fn main() {
