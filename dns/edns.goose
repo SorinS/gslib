@@ -151,7 +151,14 @@ fn hash_name_append(out: u8[>..]&, h: u8) {
 // what a server sends cannot drive the terminal it is printed on (miekg
 // writes them as they are).
 fn printable_append(out: u8[>..]&, s: const u8[:]) {
-    for c in s { if c < ' ' || c > '~' { escape_ddd(out, c); } else { out.push(c); } }
+    for c in s { printable_push(out, c); }
+}
+
+// One byte as printable_append writes it. (A one-byte array literal passed
+// to printable_append instead, [c], came out as \000 under MSVC /O2, which
+// dropped the store into the literal behind the slice.)
+fn printable_push(out: u8[>..]&, c: u8) {
+    if c < ' ' || c > '~' { escape_ddd(out, c); } else { out.push(c); }
 }
 
 // One option as miekg's OPT.String() writes it, from its "\n; NAME: ".
@@ -160,7 +167,7 @@ fn option_append_text(out: u8[>..]&, code: u16, d: const u8[:]) {
         out.append("\n; NSID: ");
         hex_append(out, d, false);
         out.append("  ");
-        for c in d { out.push('('); printable_append(out, [c]); out.push(')'); }
+        for c in d { out.push('('); printable_push(out, c); out.push(')'); }
     } else if code == EDNS0_SUBNET {
         out.append("\n; SUBNET: ");
         if d.len < 4 { return; }

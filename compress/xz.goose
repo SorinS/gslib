@@ -1201,13 +1201,15 @@ fn xz_vli(src: const u8[:], p: i64, end: i64) -> u64, i64 {
     return 0, -1;
 }
 
+// One record into the hash of a stream's records: the CRC-64 of a's and b's
+// eight little-endian bytes each, from h mixed, as crc64_update over them.
+// The bytes go to the CRC directly: written into a u8[16] and handed over as
+// a slice, MSVC /O2 lost the stores, and every index failed its check.
 fn rec_mix(h: u64, a: i64, b: i64) -> u64 {
-    var t: u8[16] = [0; 16];
-    for k in 8 {
-        t[k] = ((a >> ((k * 8) as! u64)) & 0xff) as! u8;
-        t[8 + k] = ((b >> ((k * 8) as! u64)) & 0xff) as! u8;
-    }
-    return crc64_update(h ^ 0x9e3779b97f4a7c15, t) + h * 31;
+    var c = (h ^ 0x9e3779b97f4a7c15) ^ 0xffffffffffffffff;
+    for k in 8 { c = CRC64_TABLE[(c ^ (((a >> ((k * 8) as! u64)) & 0xff) as! u64)) & 0xff] ^ (c >> 8); }
+    for k in 8 { c = CRC64_TABLE[(c ^ (((b >> ((k * 8) as! u64)) & 0xff) as! u64)) & 0xff] ^ (c >> 8); }
+    return (c ^ 0xffffffffffffffff) + h * 31;
 }
 
 fn xz_stream_header(d: XzReader&, src: const u8[:]) -> i64 {
