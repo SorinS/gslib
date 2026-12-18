@@ -389,12 +389,26 @@ static PSID sid_of_name(gssys_slice name, SID_NAME_USE *use, int64_t *err) {
     return sid;
 }
 
+/* LocalSystem, LocalService and NetworkService (S-1-5-18, -19, -20), the
+   accounts services run as. Their SIDs name well-known groups, but to a
+   process running as one they are its user (current_user), so lookup_user
+   takes their names as current_user and lookup_user_id take their SIDs. */
+static int service_account(PSID sid) {
+    SID_IDENTIFIER_AUTHORITY nt = SECURITY_NT_AUTHORITY;
+    if (!IsValidSid(sid) || *GetSidSubAuthorityCount(sid) != 1) return 0;
+    if (memcmp(GetSidIdentifierAuthority(sid), &nt, sizeof nt) != 0) return 0;
+    DWORD rid = *GetSidSubAuthority(sid, 0);
+    return rid == SECURITY_LOCAL_SYSTEM_RID || rid == SECURITY_LOCAL_SERVICE_RID ||
+           rid == SECURITY_NETWORK_SERVICE_RID;
+}
+
 int64_t gssys_lookup_user(gssys_slice name, gs_rref out) {
     SID_NAME_USE use;
     int64_t err = 0;
     PSID sid = sid_of_name(name, &use, &err);
     if (!sid) return err;
-    int64_t r = use == SidTypeUser ? put_user_sid(out, sid, NULL) : -(int64_t)ERROR_NO_SUCH_USER;
+    int user = use == SidTypeUser || (use == SidTypeWellKnownGroup && service_account(sid));
+    int64_t r = user ? put_user_sid(out, sid, NULL) : -(int64_t)ERROR_NO_SUCH_USER;
     free(sid);
     return r;
 }
@@ -455,9 +469,47 @@ int64_t gssys_lookup_group_id(gssys_slice gid, gs_rref out) {
     return r;
 }
 
+/* The groups of this process's token, for its user `user`: enabled, less
+   the integrity level and the logon session; none for another account. */
+static int64_t token_group_ids(PSID user, gs_rref out) {
+    HANDLE tok;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) return WERR();
+    BYTE ub[512];
+    DWORD n = 0;
+    int64_t r = 0;
+    if (!GetTokenInformation(tok, TokenUser, ub, sizeof ub, &n)) {
+        r = WERR();
+    } else if (EqualSid(((TOKEN_USER *)ub)->User.Sid, user)) {
+        GetTokenInformation(tok, TokenGroups, NULL, 0, &n);
+        TOKEN_GROUPS *g = n ? (TOKEN_GROUPS *)malloc(n) : NULL;
+        if (!g || !GetTokenInformation(tok, TokenGroups, g, n, &n)) {
+            r = g ? WERR() : GSSYS_ENOMEM_CODE;
+        } else {
+            for (DWORD i = 0; i < g->GroupCount; i++) {
+                DWORD a = g->Groups[i].Attributes;
+                if (!(a & SE_GROUP_ENABLED) || (a & (SE_GROUP_INTEGRITY | SE_GROUP_LOGON_ID))) continue;
+                if (put_sid(out, g->Groups[i].Sid)) r++;
+            }
+        }
+        free(g);
+    }
+    CloseHandle(tok);
+    return r;
+}
+
 /* The SIDs of the local groups the user is in, directly or through a
-   global group. */
+   global group. A service account (service_account) is in no local group's
+   list of members, so for the one this process runs as, its token's groups. */
 int64_t gssys_user_group_ids(gssys_slice name, gs_rref out) {
+    SID_NAME_USE suse;
+    int64_t serr = 0;
+    PSID ssid = sid_of_name(name, &suse, &serr);
+    if (ssid && suse == SidTypeWellKnownGroup && service_account(ssid)) {
+        int64_t n = token_group_ids(ssid, out);
+        free(ssid);
+        return n;
+    }
+    free(ssid);
     wchar_t *w = wstr(name);
     if (!w) return EARG;
     LOCALGROUP_USERS_INFO_0 *g = NULL;

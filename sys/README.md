@@ -56,6 +56,7 @@ return a value take an `e: i64&` for the error instead.
 | `os_info() -> OsInfo` | What the system is: name (`Ubuntu`, `macOS`, `Windows Server 2022 Datacenter`, `Windows 11 Pro`), id (`ubuntu`, `macos`, `windows`), id_like, version (`22.04`, `15.1`, `10.0.20348`), version_name (`jammy`; Windows' `21H2`), build (`24B83`, `20348.2527`), edition, pretty. Linux's os-release, macOS's sysctl, Windows' CurrentVersion key (Windows 11 told by its build: its ProductName says 10) |
 | `boot_time()` | When the system started, in seconds since 1970 |
 | `temp_dir()`, `home_dir()` | |
+| `path_sep()`, `list_sep()`, `split_list(list)` | Go's `os.PathSeparator` and `os.PathListSeparator`: `'\\'` and `';'` on Windows, `'/'` and `':'` elsewhere; `split_list` splits a list such as `PATH` or `KRB5_CONFIG` at `list_sep()` (none for an empty list). For code that runs on every platform, since Goose cannot test the platform as it compiles |
 | `getpid()`, `getppid()`, `exe_path()`, `getcwd()`, `chdir(path)` | |
 | `environ()`, `setenv(name, value)`, `unsetenv(name)` | On Windows both the process's and the C runtime's copies, so os's `env` sees it |
 | `processes() -> Process[>..]` | pid, ppid, name: Toolhelp32, /proc, libproc |
@@ -240,6 +241,7 @@ wtsapi32.
 
 ```bash
 goose run examples/sys/sysinfo.goose                 # the host, memory, the user, processes
+goose run examples/sys/paths.goose                   # the separators, temp and home, PATH split
 goose run examples/sys/ls.goose -- /etc              # ls -l by read_dir and lstat
 goose run examples/sys/regquery.goose -- "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion"
 goose run examples/sys/winadmin.goose -- services    # users, groups, sessions, services, shares, software

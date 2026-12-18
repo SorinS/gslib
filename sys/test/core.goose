@@ -45,13 +45,31 @@ fn main() {
     let home = sys::home_dir();
     check(home.len > 0 && is_dir(home), "home_dir");
 
+    // --- Paths: the separators agree with the platform, and a list written
+    // with list_sep splits back into its entries.
+    check((sys::path_sep() == '\\') == win && (sys::list_sep() == ';') == win, "path_sep, list_sep");
+    var l: u8[>..] = [];
+    l.append("a");
+    l.push(sys::list_sep());
+    l.push(sys::list_sep());
+    l.append("b");
+    let parts = sys::split_list(l);
+    check(parts.len == 3 && parts[0] == "a" && parts[1].len == 0 && parts[2] == "b" && sys::split_list("").len == 0,
+          "split_list");
+
     // --- This process
     let pid = sys::getpid();
     let ppid = sys::getppid();
     check(pid > 0 && ppid > 0 && pid != ppid, "getpid, getppid");
     let exe = sys::exe_path();
     check(exe.len > 0 && file_exists(exe), "exe_path");
-    check(sys::process_exe(pid) == exe, "process_exe of this process");
+    // The same file, however it is spelled: Windows gives exe_path the path
+    // the program was started by and process_exe the one through junctions.
+    let pe = sys::process_exe(pid);
+    var s1 = sys::Stat { .. };
+    var s2 = sys::Stat { .. };
+    check(pe == exe || (sys::stat(pe, s1) == 0 && sys::stat(exe, s2) == 0 && s1.dev == s2.dev && s1.ino == s2.ino),
+          "process_exe of this process");
     var found = false;
     var parent_ok = false;
     for q in sys::processes() {

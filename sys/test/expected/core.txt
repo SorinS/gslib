@@ -9,6 +9,8 @@ ok   uptime_ms
 ok   load_avg
 ok   temp_dir
 ok   home_dir
+ok   path_sep, list_sep
+ok   split_list
 ok   getpid, getppid
 ok   exe_path
 ok   process_exe of this process

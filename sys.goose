@@ -239,6 +239,25 @@ fn os_info() -> OsInfo {
 
 fn is_windows() -> bool { platform_id() == 1 }
 
+// Paths as the platform writes them, as Go's os.PathSeparator and
+// os.PathListSeparator: the separator of a path's parts ('\\' on Windows,
+// which takes '/' too, else '/') and of the entries of a list such as
+// PATH's (';' on Windows, where ':' belongs to drive letters, else ':').
+// The names are those proposed for goose's std (os::path_sep and kin).
+fn path_sep() -> u8 { if is_windows() { '\\' } else { '/' } }
+fn list_sep() -> u8 { if is_windows() { ';' } else { ':' } }
+
+// The entries of a list such as PATH's or KRB5_CONFIG's, split at
+// list_sep(): none for an empty list, an empty entry where two separators
+// meet (Go's filepath.SplitList, less its quoting on Windows).
+fn split_list(list: u8[:]) -> const u8[:][>..] {
+    if list.len == 0 {
+        var none: const u8[:][>..] = [];
+        return none;
+    }
+    return split(list, list_sep());
+}
+
 // --- This process and others ------------------------------------------------------------
 
 fn exe_path() -> u8[>..] {
