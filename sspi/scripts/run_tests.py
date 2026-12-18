@@ -52,7 +52,7 @@ def strip_notes(text):
 
 
 def run(cmd, cwd):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return p.returncode, strip_notes(p.stdout), p.stderr
 
 
@@ -68,7 +68,7 @@ def main():
     test_dir = os.path.join(ROOT, "test")
     # A test is a program; the shared helpers (test/tv.goose) have no main.
     tests = sorted(f for f in os.listdir(test_dir)
-                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f)).read())
+                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f), encoding="utf-8").read())
     # The examples are gslib's examples/sspi.
     ex_dir = os.path.join(ROOT, "..", "examples", "sspi")
     examples = sorted(f for f in os.listdir(ex_dir) if f.endswith(".goose")) if os.path.isdir(ex_dir) else []
@@ -82,7 +82,7 @@ def main():
         nonlocal passed
         ok = rc == 0
         if ok and expected_path and os.path.exists(expected_path):
-            ok = open(expected_path).read() == out
+            ok = open(expected_path, encoding="utf-8").read() == out
             if not ok:
                 err = f"output differs from {os.path.relpath(expected_path, ROOT)}:\n{out}"
         print(("ok    " if ok else "FAIL  ") + label)
@@ -104,7 +104,7 @@ def main():
             rc, out, err = run([goose, *flags, t], test_dir)
             if args.update and flags == ["-O0"] and rc == 0:
                 os.makedirs(os.path.dirname(expected), exist_ok=True)
-                with open(expected, "w") as f:
+                with open(expected, "w", encoding="utf-8", newline="\n") as f:
                     f.write(out)
             check(f"{t} {' '.join(flags)}", rc, out, err, expected)
         if args.native:

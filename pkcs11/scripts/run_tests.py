@@ -55,7 +55,7 @@ def token_env(tmp, module, util):
     tokens = os.path.join(tmp, "tokens")
     os.makedirs(tokens)
     conf = os.path.join(tmp, "softhsm2.conf")
-    with open(conf, "w") as f:
+    with open(conf, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"directories.tokendir = {tokens}\nobjectstore.backend = file\nlog.level = ERROR\n")
     env = dict(os.environ, SOFTHSM2_CONF=conf, P11_MODULE=module, P11_LABEL=LABEL, P11_PIN=PIN, P11_SO_PIN=SO_PIN)
     subprocess.run([util, "--init-token", "--free", "--label", LABEL, "--so-pin", SO_PIN, "--pin", PIN],
@@ -98,14 +98,14 @@ def main():
     if not module or not util:
         print("SoftHSM2 not found (set P11_MODULE, install softhsm2): pkcs11's tests skipped")
         for e in examples:
-            p = subprocess.run([goose, "check", e], cwd=ex_dir, capture_output=True, text=True)
+            p = subprocess.run([goose, "check", e], cwd=ex_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
             passed += report(f"examples/pkcs11/{e} check", p, failed)
         print(f"\n{passed} passed, {len(failed)} failed")
         sys.exit(1 if failed else 0)
 
     test_dir = os.path.join(ROOT, "test")
     tests = sorted(f for f in os.listdir(test_dir)
-                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f)).read())
+                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f), encoding="utf-8").read())
     if args.k:
         tests = [t for t in tests if args.k in t]
     runs = [["-O0"], ["-O2"], ["--debug"]] + ([["native"]] if args.native else [])
@@ -116,16 +116,16 @@ def main():
                 if flags == ["native"]:
                     exe = os.path.join(tmp, t[:-6])
                     p = subprocess.run([goose, "build", "-o", exe, t], cwd=test_dir, env=env,
-                                       capture_output=True, text=True)
+                                       capture_output=True, text=True, encoding="utf-8", errors="replace")
                     if p.returncode == 0:
-                        p = subprocess.run([exe], cwd=test_dir, env=env, capture_output=True, text=True)
+                        p = subprocess.run([exe], cwd=test_dir, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
                 else:
-                    p = subprocess.run([goose, *flags, t], cwd=test_dir, env=env, capture_output=True, text=True)
+                    p = subprocess.run([goose, *flags, t], cwd=test_dir, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
             passed += report(f"{t} {' '.join(flags)}", p, failed)
     for e in examples:
         with tempfile.TemporaryDirectory() as tmp:
             env = token_env(tmp, module, util)
-            p = subprocess.run([goose, e], cwd=ex_dir, env=env, capture_output=True, text=True)
+            p = subprocess.run([goose, e], cwd=ex_dir, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         passed += report(f"examples/pkcs11/{e}", p, failed)
     print(f"\n{passed} passed, {len(failed)} failed")
     sys.exit(1 if failed else 0)

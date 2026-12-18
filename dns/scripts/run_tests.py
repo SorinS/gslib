@@ -48,7 +48,7 @@ def strip_notes(text):
 def build_dnsd(goose, tmp):
     exe = os.path.join(tmp, "goose-dnsd" + (".exe" if os.name == "nt" else ""))
     p = subprocess.run([goose, "build", "-o", exe, "dnsd.goose"], cwd=os.path.join(ROOT, "tools"),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if p.returncode != 0:
         sys.exit("cannot build goose-dnsd:\n" + p.stdout + p.stderr)
     return exe
@@ -58,7 +58,7 @@ def start_dnsd(exe):
     """goose-dnsd on a free port: the process and the port."""
     zone = os.path.join(ROOT, "test", "vectors", "zones", "served.zone")
     p = subprocess.Popen([exe, "-a", "127.0.0.1", "-p", "0", "-y", "xfr.example.:" + SECRET,
-                          "example.org.=" + zone], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                          "example.org.=" + zone], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
     line = p.stdout.readline()
     if not line.startswith("listening on "):
         p.kill()
@@ -77,7 +77,7 @@ def main():
     test_dir = os.path.join(ROOT, "test")
     # A test is a program; the shared helpers (test/tv.goose) have no main.
     tests = sorted(f for f in os.listdir(test_dir)
-                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f)).read())
+                   if f.endswith(".goose") and "fn main()" in open(os.path.join(test_dir, f), encoding="utf-8").read())
     if args.k:
         tests = [t for t in tests if args.k in t]
     # The examples are gslib's examples/dns.
@@ -85,7 +85,7 @@ def main():
     examples = sorted(f for f in os.listdir(ex_dir) if f.endswith(".goose")) if os.path.isdir(ex_dir) else []
     if args.k:
         examples = [e for e in examples if args.k in e]
-    needs = {t for t in tests if open(os.path.join(test_dir, t)).readline().startswith("// needs: dnsd")}
+    needs = {t for t in tests if open(os.path.join(test_dir, t), encoding="utf-8").readline().startswith("// needs: dnsd")}
     failed = []
     passed = 0
 
@@ -113,11 +113,11 @@ def main():
                 try:
                     if flags == ["native"]:
                         exe = os.path.join(tmp, t[:-6])
-                        p = subprocess.run([goose, "build", "-o", exe, t], cwd=test_dir, capture_output=True, text=True)
+                        p = subprocess.run([goose, "build", "-o", exe, t], cwd=test_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
                         if p.returncode == 0:
-                            p = subprocess.run([exe] + extra[1:], cwd=test_dir, capture_output=True, text=True)
+                            p = subprocess.run([exe] + extra[1:], cwd=test_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
                     else:
-                        p = subprocess.run([goose, *flags, t] + extra, cwd=test_dir, capture_output=True, text=True)
+                        p = subprocess.run([goose, *flags, t] + extra, cwd=test_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
                 finally:
                     if server:
                         server.kill()
@@ -127,7 +127,7 @@ def main():
     for e in examples:
         ex_args = EXAMPLE_ARGS.get(e[:-6], [])
         cmd = [goose, "check", e] if ex_args is None else [goose, e, "--", *ex_args]
-        check(f"examples/dns/{e}", subprocess.run(cmd, cwd=ex_dir, capture_output=True, text=True))
+        check(f"examples/dns/{e}", subprocess.run(cmd, cwd=ex_dir, capture_output=True, text=True, encoding="utf-8", errors="replace"))
 
     print(f"\n{passed} passed, {len(failed)} failed")
     sys.exit(1 if failed else 0)

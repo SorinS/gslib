@@ -40,7 +40,7 @@ def main():
     for lib in libs:
         t0 = time.time()
         p = subprocess.run([sys.executable, os.path.join(ROOT, LIBS[lib], "scripts", "run_tests.py"), *args],
-                           cwd=os.path.join(ROOT, LIBS[lib]), capture_output=True, text=True)
+                           cwd=os.path.join(ROOT, LIBS[lib]), capture_output=True, text=True, encoding="utf-8", errors="replace")
         out = p.stdout + p.stderr
         m = re.search(r"(\d+) passed, (\d+) failed", out)
         passed, failed = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
